@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人排行榜新增企微转化及转化金额口径优化</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 13px; color: #303133; background: #f0f2f5; }
+body { display: flex; overflow: hidden; }
+.side { flex: none; width: 168px; height: 100%; background: #001529; color: #c0c8d2; overflow: auto; user-select: none; }
+.side .logo { height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; color: #fff; font-size: 16px; font-weight: 600; background: #002140; }
+.side .item { padding: 10px 18px; cursor: pointer; font-size: 13px; }
+.side .item.sub { padding-left: 32px; font-size: 12px; color: #a6adb4; }
+.side .item.open { color: #fff; font-weight: 500; }
+.side .item.sub:hover { color: #fff; }
+.side .item.active { background: #1677ff; color: #fff; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%; }
+.topbar { flex: none; height: 46px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 16px; gap: 12px; color: #606266; }
+.topbar .notice { flex: 1; text-align: center; color: #e6a23c; font-size: 12px; }
+.tagsbar { flex: none; height: 34px; background: #fff; border-bottom: 1px solid #ebeef5; display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+.tagsbar span { border: 1px solid #dcdfe6; padding: 3px 10px; font-size: 12px; color: #606266; border-radius: 2px; cursor: pointer; }
+.tagsbar span.on { color: #1677ff; border-color: #a0cfff; background: #ecf5ff; }
+#diffPage { flex: 1; overflow: auto; padding: 14px; }
+.card { background: #fff; border-radius: 4px; padding: 12px 16px 16px; min-width: 1080px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+.page-view { display: none; }
+.page-view.active { display: block; }
+
+/* 一级 Tab（border-card 风格贴近个人排行榜） */
+.tabs-border { border: 1px solid #dcdfe6; border-radius: 2px; background: #fff; }
+.tabs-border-hd { display: flex; background: #f5f7fa; border-bottom: 1px solid #e4e7ed; }
+.tabs-border-hd .tab-btn { padding: 10px 20px; font-size: 13px; color: #606266; cursor: pointer; border-right: 1px solid transparent; border-left: 1px solid transparent; margin-bottom: -1px; user-select: none; }
+.tabs-border-hd .tab-btn:hover { color: #1677ff; }
+.tabs-border-hd .tab-btn.on { background: #fff; color: #409eff; border-right-color: #dcdfe6; border-left-color: #dcdfe6; border-bottom: 1px solid #fff; font-weight: 500; }
+.tabs-border-hd .tab-btn:first-child.on { border-left-color: transparent; }
+.tabs-border-bd { padding: 14px 16px 16px; }
+
+/* 子 Tab（card 风格：全部 小学 初中 高中） */
+.subtabs { display: inline-flex; border: 1px solid #e4e7ed; border-bottom: 0; border-radius: 4px 4px 0 0; overflow: hidden; }
+.subtabs .subtab-btn { padding: 8px 20px; font-size: 13px; color: #303133; background: #fff; border-right: 1px solid #e4e7ed; cursor: pointer; user-select: none; }
+.subtabs .subtab-btn:last-child { border-right: 0; }
+.subtabs .subtab-btn.on { color: #409eff; font-weight: 500; background: #fff; box-shadow: inset 0 -2px 0 #fff; }
+.subtabs-line { border-top: 1px solid #e4e7ed; margin-bottom: 14px; }
+
+/* 企微数据页签 */
+.tabs-line { display: flex; gap: 22px; border-bottom: 1px solid #e4e7ed; margin-bottom: 14px; }
+.tabs-line div { padding: 8px 2px; color: #606266; cursor: pointer; }
+.tabs-line div.on { color: #1677ff; border-bottom: 2px solid #1677ff; margin-bottom: -1px; font-weight: 500; }
+
+/* 筛选栏 */
+.filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; margin-bottom: 14px; }
+.f-item { position: relative; display: flex; align-items: center; gap: 6px; }
+.f-label { color: #606266; white-space: nowrap; }
+.f-label .req { color: #f56c6c; margin-right: 2px; }
+.ctl { height: 30px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; padding: 0 8px; font-size: 13px; color: #303133; outline: none; }
+.ctl:focus { border-color: #1677ff; }
+select.ctl { min-width: 118px; }
+.timebox { display: flex; align-items: center; gap: 4px; padding: 2px 4px; border: 1px dashed transparent; border-radius: 4px; }
+.timebox.err .ctl { border-color: #f56c6c; }
+.timebox .clear { width: 18px; height: 18px; border: 0; border-radius: 9px; background: #c0c4cc; color: #fff; font-size: 12px; line-height: 18px; padding: 0; cursor: pointer; }
+.timebox .clear[hidden] { display: none; }
+.f-err { position: absolute; left: 6px; top: 34px; color: #f56c6c; font-size: 12px; white-space: nowrap; }
+.ms { position: relative; }
+.ms-btn { width: 150px; text-align: left; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 28px; }
+.ms-btn.placeholder { color: #a8abb2; }
+.ms-panel { position: absolute; top: 34px; left: 0; z-index: 60; width: 185px; max-height: 240px; overflow: auto; background: #fff; border: 1px solid #e4e7ed; border-radius: 4px; box-shadow: 0 6px 16px rgba(0,0,0,.12); padding: 4px 0; display: none; }
+.ms-panel.show { display: block; }
+.ms-panel label { display: flex; align-items: center; gap: 6px; padding: 6px 12px; cursor: pointer; }
+.ms-panel label:hover { background: #f5f7fa; }
+.btn { height: 30px; padding: 0 15px; border-radius: 4px; border: 1px solid #dcdfe6; background: #fff; color: #606266; cursor: pointer; font-size: 13px; }
+.btn.primary { background: #409eff; border-color: #409eff; color: #fff; }
+.btn.primary:hover { background: #66b1ff; }
+.spacer { flex: 1; }
+
+/* 排行榜表格 */
+.table-wrap { overflow: auto; border: 1px solid #ebeef5; max-height: calc(100vh - 300px); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 10px 12px; border-bottom: 1px solid #ebeef5; border-right: 1px solid #ebeef5; text-align: center; white-space: nowrap; }
+th:last-child, td:last-child { border-right: 0; }
+th { background: #fff; color: #909399; font-weight: 500; position: sticky; top: 0; z-index: 2; }
+.rank-row-1 { background: #d9001b; color: #fff; font-weight: 500; }
+.rank-row-2 { background: #f59a23; color: #fff; font-weight: 500; }
+.rank-row-3 { background: #02a7f0; color: #fff; font-weight: 500; }
+.rank-row-10 { color: #63a103; }
+.rank-row-20 { color: #0000ff; }
+.rank-row-1:hover, .rank-row-2:hover, .rank-row-3:hover { background: #afe4fd !important; color: #000 !important; }
+.name-cell { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.medal { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+
+/* 企微转化统计表 */
+.conv-table th { background: #f5f7fa; color: #606266; cursor: pointer; }
+.legend { margin: 0 0 10px; font-size: 12px; color: #909399; }
+.legend .up { color: #f56c6c; } .legend .down { color: #67c23a; }
+td .up { color: #f56c6c; margin-left: 2px; } td .down { color: #67c23a; margin-left: 2px; }
+tfoot td { background: #fafafa; font-weight: 600; position: sticky; z-index: 2; }
+tfoot tr.sum td { bottom: 38px; } tfoot tr.avg td { bottom: 0; }
+.empty { padding: 42px; color: #909399; text-align: center; }
+.note-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 3px; background: #ecf5ff; color: #409eff; font-size: 11px; }
+.toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 9500; padding: 9px 18px; border-radius: 4px; font-size: 13px; display: none; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+.toast.show { display: block; }
+.toast.error { background: #fef0f0; color: #f56c6c; border: 1px solid #fde2e2; }
+.toast.success { background: #f0f9eb; color: #67c23a; border: 1px solid #e1f3d8; }
+</style>
+</head>
+<body>
+<aside class="side">
+  <div class="logo">电销CRM</div>
+  <div class="item">搜线索</div>
+  <div class="item">个人工作台</div>
+  <div class="item">公海池</div>
+  <div class="item">客户管理</div>
+  <div class="item">订单管理</div>
+  <div class="item open">数据统计</div>
+  <div class="item sub active" id="menuRankPerson" onclick="switchPage('rankPerson')">个人排行榜</div>
+  <div class="item sub">小组排行榜</div>
+  <div class="item sub">团队排行榜</div>
+  <div class="item sub">营收</div>
+  <div class="item sub">绩效</div>
+  <div class="item sub">当配转化统计</div>
+  <div class="item sub">当配外呼统计</div>
+  <div class="item sub" id="menuWecom" onclick="switchPage('wecomConversion')">企微数据</div>
+  <div class="item">活动管理</div>
+  <div class="item">积分商城</div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <strong id="topPageTitle">个人排行榜</strong>
+    <div class="notice">今日已领0，优质线索池上限60/日；今日已领0，自助线索池上限20/日</div>
+    <span>liyingping</span>
+  </header>
+  <div class="tagsbar">
+    <span>首页</span>
+    <span>客户池</span>
+    <span id="tagWecom" onclick="switchPage('wecomConversion')">企微数据</span>
+    <span id="tagRankPerson" class="on" onclick="switchPage('rankPerson')">个人排行榜</span>
+    <span>当配转化统计</span>
+  </div>
+
+  <main id="diffPage">
+    <!-- 页面一：个人排行榜 -->
+    <section id="viewRankPerson" class="page-view active">
+      <div class="card">
+        <div class="tabs-border">
+          <div class="tabs-border-hd">
+            <div class="tab-btn" onclick="switchRankTopTab('revenue', this)">营收</div>
+            <div class="tab-btn" onclick="switchRankTopTab('assigned', this)">当配营收</div>
+            <div class="tab-btn on" id="tabWecom" onclick="switchRankTopTab('wecom', this)">企微转化</div>
+            <div class="tab-btn" onclick="switchRankTopTab('wuhan', this)">武汉电销营收</div>
+          </div>
+          <div class="tabs-border-bd">
+            <!-- 企微转化 Tab 内容 -->
+            <div id="rankWecomPanel">
+              <div class="subtabs" id="subTabs">
+                <div class="subtab-btn on" data-stage="all" onclick="switchStageTab('all', this)">全部</div>
+                <div class="subtab-btn" data-stage="primary" onclick="switchStageTab('primary', this)">小学</div>
+                <div class="subtab-btn" data-stage="junior" onclick="switchStageTab('junior', this)">初中</div>
+                <div class="subtab-btn" data-stage="senior" onclick="switchStageTab('senior', this)">高中</div>
+              </div>
+              <div class="subtabs-line"></div>
+
+              <div class="filters" id="rankFilterBar">
+                <div class="f-item">
+                  <div class="ms" id="rankLevelMs">
+                    <button type="button" class="ctl ms-btn placeholder" id="rankLevelBtn" onclick="toggleMs('rankLevelPanel', event)">选择线索等级</button>
+                    <div class="ms-panel" id="rankLevelPanel">
+                      <label><input type="checkbox" value="A" onchange="onRankLevelChange()"> A级</label>
+                      <label><input type="checkbox" value="B" onchange="onRankLevelChange()"> B级</label>
+                      <label><input type="checkbox" value="C" onchange="onRankLevelChange()"> C级</label>
+                      <label><input type="checkbox" value="NONE" onchange="onRankLevelChange()"> 无等级</label>
+                    </div>
+                  </div>
+                </div>
+                <div class="f-item">
+                  <select class="ctl" id="rankSource" aria-label="来源">
+                    <option value="">选择来源</option>
+                    <option value="ai_robot">AI机器人</option>
+                    <option value="wecom_non_ai">企业微信</option>
+                  </select>
+                </div>
+                <div class="f-item">
+                  <span class="f-label"><span class="req">*</span>线索领取时间</span>
+                  <div class="timebox" id="rankReceiveBox">
+                    <select class="ctl" id="rankReceiveType" onchange="onRankTimeTypeChange('receive')">
+                      <option value="month">月份</option>
+                      <option value="week">周</option>
+                      <option value="defined">自定义</option>
+                    </select>
+                    <span id="rankReceiveControl"></span>
+                  </div>
+                  <div class="f-err" id="rankReceiveErr"></div>
+                </div>
+                <div class="f-item">
+                  <span class="f-label">成交时间</span>
+                  <div class="timebox" id="rankDealBox">
+                    <select class="ctl" id="rankDealType" onchange="onRankTimeTypeChange('deal')">
+                      <option value="month">月份</option>
+                      <option value="week">周</option>
+                      <option value="defined">自定义</option>
+                    </select>
+                    <span id="rankDealControl"></span>
+                    <button type="button" class="clear" id="rankDealClear" title="清空成交时间" onclick="clearRankDeal()">×</button>
+                  </div>
+                  <div class="f-err" id="rankDealErr"></div>
+                </div>
+                <div class="f-item">
+                  <button type="button" class="btn primary" id="rankSearchBtn" onclick="searchRankWecom()">搜索</button>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead id="rankTableHead">
+                    <tr>
+                      <th style="width:110px">排名</th>
+                      <th style="width:180px">坐席名称</th>
+                      <th style="width:180px">企微转化arpu值</th>
+                      <th>所属小组</th>
+                      <th>所属团队</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rankTbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 其余一级 Tab 简略占位 -->
+            <div id="rankOtherPanel" style="display:none; padding: 36px; text-align: center; color: #909399;">
+              当前展示为原有「<span id="rankOtherTitle">当配营收</span>」Tab 区域（本次需求无改动），请点击「企微转化」查看本次新增内容。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 页面二：企微数据 → 企微转化统计 -->
+    <section id="viewWecomConversion" class="page-view">
+      <div class="card">
+        <div class="tabs-line">
+          <div>企微数据统计</div>
+          <div class="on">企微转化统计</div>
+        </div>
+
+        <div class="filters">
+          <div class="f-item">
+            <select class="ctl" id="convOrg" onchange="renderConvTable()">
+              <option value="">选择小组</option>
+              <option value="16-廖琪">16-廖琪</option>
+              <option value="6-张宇航">6-张宇航</option>
+              <option value="10-余德龙">10-余德龙</option>
+              <option value="4-廖莹">4-廖莹</option>
+            </select>
+          </div>
+          <div class="f-item">
+            <select class="ctl" id="convWorker" onchange="renderConvTable()">
+              <option value="">请选择坐席</option>
+              <option value="刘张羽">刘张羽</option>
+              <option value="张柯">张柯</option>
+              <option value="郭晓华">郭晓华</option>
+              <option value="陈霖">陈霖</option>
+              <option value="曹芹">曹芹</option>
+              <option value="周智康01">周智康01</option>
+            </select>
+          </div>
+          <div class="f-item">
+            <select class="ctl" disabled><option>选择线索等级</option></select>
+          </div>
+          <div class="f-item">
+            <select class="ctl" id="convSource" onchange="renderConvTable()">
+              <option value="">选择来源</option>
+              <option value="ai_robot">AI机器人</option>
+              <option value="wecom_non_ai">企业微信</option>
+            </select>
+          </div>
+          <div class="f-item">
+            <span class="f-label"><span class="req">*</span>线索领取时间</span>
+            <input type="month" class="ctl" id="convReceiveMonth" value="2026-11">
+          </div>
+          <div class="f-item">
+            <span class="f-label">成交时间</span>
+            <input type="month" class="ctl" id="convDealMonth" value="2026-11">
+          </div>
+          <div class="f-item">
+            <button type="button" class="btn primary" onclick="renderConvTable(true)">搜索</button>
+            <button type="button" class="btn" onclick="resetConv()">重置</button>
+          </div>
+          <div class="spacer"></div>
+          <div class="f-item">
+            <button type="button" class="btn primary" onclick="toast('已按不扣减退款口径生成导出文件（演示）', 'success')">导出</button>
+          </div>
+        </div>
+
+        <div class="legend">
+          <span class="down">↓</span> 代表低于统计的平均值 &nbsp;
+          <span class="up">↑</span> 代表高于统计的平均值
+          <span class="note-tag">转化金额按原始订单金额统计（不扣减退款）</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="conv-table">
+            <thead>
+              <tr>
+                <th>序号</th>
+                <th>领取线索量</th>
+                <th>转化线索量</th>
+                <th id="convAmountCol">转化金额</th>
+                <th>转化率</th>
+                <th>客单价</th>
+                <th>ARPU</th>
+                <th>坐席名称</th>
+                <th>所属组名</th>
+                <th>所属小组</th>
+                <th>所属团队</th>
+                <th>所属学段</th>
+              </tr>
+            </thead>
+            <tbody id="convTbody"></tbody>
+            <tfoot id="convTfoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// 模拟企微转化统计坐席数据源（含原金额、退款后金额，展示“不扣减退款”对转化金额及 ARPU 的影响）
+var WORKER_STATS = [
+  { worker: "周智康01", group: "*筑梦队-周智康", microGroup: "18-周智康", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 420, convCount: 16, baseAmount: 52752.00, afterRefundAmount: 48600.00, source: "wecom_non_ai", levels: ["A", "B"], refundNote: "含部分退款4152元，不扣减" },
+  { worker: "陈霖", group: "*胜天半子队-廖琪", microGroup: "16-廖琪", team: "第一军团", stage: "junior", stageName: "电销团队初中部", receive: 581, convCount: 12, baseAmount: 44976.00, afterRefundAmount: 43100.00, source: "ai_robot", levels: ["A", "B", "NONE"], refundNote: "含部分退款1876元，不扣减" },
+  { worker: "曹芹", group: "*小学四部-廖莹", microGroup: "4-廖莹", team: "星火军团", stage: "primary", stageName: "电销团队小学部", receive: 170, convCount: 6, baseAmount: 11200.00, afterRefundAmount: 9960.00, source: "wecom_non_ai", levels: ["A", "NONE"], refundNote: "含全额退款1240元，不扣减" },
+  { worker: "章奇林", group: "*梦之队-张宇航", microGroup: "6-张宇航", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 540, convCount: 13, baseAmount: 32972.00, afterRefundAmount: 32972.00, source: "ai_robot", levels: ["B", "C"], refundNote: "无退款" },
+  { worker: "魏伟强", group: "*地表最强队-朱婷婷", microGroup: "7-朱婷婷", team: "无畏军团", stage: "senior", stageName: "电销团队高中部", receive: 593, convCount: 11, baseAmount: 35806.99, afterRefundAmount: 32806.99, source: "wecom_non_ai", levels: ["A", "B"], refundNote: "含部分退款3000元，不扣减" },
+  { worker: "陈佳明", group: "*扬帆起航队-李磊", microGroup: "9-李磊", team: "扬帆军团", stage: "primary", stageName: "电销团队小学部", receive: 450, convCount: 10, baseAmount: 26100.00, afterRefundAmount: 24200.00, source: "ai_robot", levels: ["A", "B"], refundNote: "含部分退款1900元，不扣减" },
+  { worker: "汪林文", group: "*钞人队-余德龙", microGroup: "10-余德龙", team: "业绩最红团", stage: "senior", stageName: "电销团队高中部", receive: 547, convCount: 11, baseAmount: 26782.00, afterRefundAmount: 26782.00, source: "wecom_non_ai", levels: ["B", "C", "NONE"], refundNote: "无退款" },
+  { worker: "郭晓华", group: "*地表最强队-朱婷婷", microGroup: "7-朱婷婷", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 579, convCount: 9, baseAmount: 22780.00, afterRefundAmount: 21580.00, source: "ai_robot", levels: ["A", "C"], refundNote: "含部分退款1200元，不扣减" },
+  { worker: "张柯", group: "*梦之队-张宇航", microGroup: "6-张宇航", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 589, convCount: 13, baseAmount: 21470.00, afterRefundAmount: 21470.00, source: "wecom_non_ai", levels: ["A", "B", "C"], refundNote: "无退款" },
+  { worker: "马原", group: "*梦之队-张宇航", microGroup: "6-张宇航", team: "无畏军团", stage: "senior", stageName: "电销团队高中部", receive: 216, convCount: 6, baseAmount: 6390.00, afterRefundAmount: 6390.00, source: "ai_robot", levels: ["B"], refundNote: "无退款" },
+  { worker: "刘张羽", group: "*胜天半子队-廖琪", microGroup: "16-廖琪", team: "第一军团", stage: "junior", stageName: "电销团队初中部", receive: 192, convCount: 1, baseAmount: 4398.00, afterRefundAmount: 4398.00, source: "wecom_non_ai", levels: ["C", "NONE"], refundNote: "无退款" },
+  { worker: "左阳", group: "*钞票队-左阳", microGroup: "12-左阳", team: "业绩最红团", stage: "primary", stageName: "电销团队小学部", receive: 150, convCount: 0, baseAmount: 0, afterRefundAmount: 0, source: "ai_robot", levels: ["NONE"], refundNote: "无转化" }
+];
+
+var state = {
+  page: "rankPerson",
+  rankTopTab: "wecom",
+  stage: "all",
+  demo: "normal",
+  rankLevels: [],
+  rankReceive: { type: "month", month: "2026-11", week: "2026-W47", start: "2026-11-01", end: "2026-11-30" },
+  rankDeal: { type: "month", month: "2026-11", week: "2026-W47", start: "2026-11-01", end: "2026-11-30" }
+};
+
+function toast(msg, kind) {
+  var el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast show " + (kind || "error");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2600);
+}
+
+function switchPage(pageKey) {
+  state.page = pageKey;
+  document.getElementById("viewRankPerson").classList.toggle("active", pageKey === "rankPerson");
+  document.getElementById("viewWecomConversion").classList.toggle("active", pageKey === "wecomConversion");
+  document.getElementById("menuRankPerson").classList.toggle("active", pageKey === "rankPerson");
+  document.getElementById("menuWecom").classList.toggle("active", pageKey === "wecomConversion");
+  document.getElementById("tagRankPerson").classList.toggle("on", pageKey === "rankPerson");
+  document.getElementById("tagWecom").classList.toggle("on", pageKey === "wecomConversion");
+  document.getElementById("topPageTitle").textContent = pageKey === "rankPerson" ? "个人排行榜" : "企微数据";
+  if (pageKey === "wecomConversion") renderConvTable();
+  else renderRankTable();
+  if (window.__diffRemeasure) window.__diffRemeasure();
+}
+
+function switchRankTopTab(key, el) {
+  state.rankTopTab = key;
+  document.querySelectorAll(".tabs-border-hd .tab-btn").forEach(function (n) { n.classList.remove("on"); });
+  if (el) el.classList.add("on");
+  document.getElementById("rankWecomPanel").style.display = key === "wecom" ? "block" : "none";
+  document.getElementById("rankOtherPanel").style.display = key === "wecom" ? "none" : "block";
+  if (key !== "wecom" && el) {
+    document.getElementById("rankOtherTitle").textContent = el.textContent;
+  }
+  if (window.__diffRemeasure) window.__diffRemeasure();
+}
+
+function switchStageTab(stage, el) {
+  state.stage = stage;
+  document.querySelectorAll("#subTabs .subtab-btn").forEach(function (n) { n.classList.remove("on"); });
+  if (el) el.classList.add("on");
+  renderRankTable();
+  if (window.__diffRemeasure) window.__diffRemeasure();
+}
+
+function toggleMs(panelId, e) {
+  e.stopPropagation();
+  document.getElementById(panelId).classList.toggle("show");
+}
+document.addEventListener("click", function () {
+  document.querySelectorAll(".ms-panel").forEach(function (p) { p.classList.remove("show"); });
+});
+document.getElementById("rankLevelPanel").addEventListener("click", function (e) { e.stopPropagation(); });
+
+function onRankLevelChange() {
+  var checked = Array.prototype.slice.call(document.querySelectorAll("#rankLevelPanel input:checked")).map(function (i) { return i.value; });
+  state.rankLevels = checked;
+  var btn = document.getElementById("rankLevelBtn");
+  if (!checked.length) {
+    btn.textContent = "选择线索等级";
+    btn.classList.add("placeholder");
+  } else {
+    var names = checked.map(function (v) { return v === "NONE" ? "无等级" : v + "级"; });
+    btn.textContent = names.join("、");
+    btn.classList.remove("placeholder");
+  }
+}
+
+function renderTimeInput(which) {
+  var cfg = which === "receive" ? state.rankReceive : state.rankDeal;
+  var host = document.getElementById(which === "receive" ? "rankReceiveControl" : "rankDealControl");
+  if (cfg.type === "month") {
+    host.innerHTML = '<input type="month" class="ctl" id="' + which + 'ValMonth" value="' + (cfg.month || "") + '" onchange="updateTimeVal(\'' + which + '\', \'month\', this.value)">';
+  } else if (cfg.type === "week") {
+    host.innerHTML = '<input type="week" class="ctl" id="' + which + 'ValWeek" value="' + (cfg.week || "") + '" onchange="updateTimeVal(\'' + which + '\', \'week\', this.value)">';
+  } else {
+    host.innerHTML = '<input type="date" class="ctl" value="' + (cfg.start || "") + '" onchange="updateTimeVal(\'' + which + '\', \'start\', this.value)"> 至 <input type="date" class="ctl" value="' + (cfg.end || "") + '" onchange="updateTimeVal(\'' + which + '\', \'end\', this.value)">';
+  }
+  if (which === "deal") {
+    var hasDeal = !!(cfg.type === "month" ? cfg.month : cfg.type === "week" ? cfg.week : (cfg.start || cfg.end));
+    document.getElementById("rankDealClear").hidden = !hasDeal;
+  }
+}
+
+function updateTimeVal(which, key, val) {
+  var cfg = which === "receive" ? state.rankReceive : state.rankDeal;
+  cfg[key] = val;
+  clearTimeErr();
+  if (which === "deal") renderTimeInput("deal");
+}
+
+function onRankTimeTypeChange(which) {
+  var sel = document.getElementById(which === "receive" ? "rankReceiveType" : "rankDealType").value;
+  var cfg = which === "receive" ? state.rankReceive : state.rankDeal;
+  cfg.type = sel;
+  if (sel === "defined") {
+    cfg.start = "";
+    cfg.end = "";
+  }
+  clearTimeErr();
+  renderTimeInput(which);
+}
+
+function clearRankDeal() {
+  state.rankDeal.month = "";
+  state.rankDeal.week = "";
+  state.rankDeal.start = "";
+  state.rankDeal.end = "";
+  clearTimeErr();
+  renderTimeInput("deal");
+}
+
+function clearTimeErr() {
+  document.getElementById("rankReceiveBox").classList.remove("err");
+  document.getElementById("rankDealBox").classList.remove("err");
+  document.getElementById("rankReceiveErr").textContent = "";
+  document.getElementById("rankDealErr").textContent = "";
+}
+
+function parseRange(cfg) {
+  if (cfg.type === "month") {
+    if (!cfg.month) return { status: "empty" };
+    var p = cfg.month.split("-").map(Number);
+    var s = new Date(p[0], p[1] - 1, 1);
+    var e = new Date(p[0], p[1], 0, 23, 59, 59);
+    return { status: "ok", start: s, end: e };
+  }
+  if (cfg.type === "week") {
+    if (!cfg.week) return { status: "empty" };
+    var wp = cfg.week.split("-W");
+    var y = Number(wp[0]), w = Number(wp[1]);
+    var s2 = new Date(y, 0, 1 + (w - 1) * 7);
+    var e2 = new Date(s2.getTime() + 6 * 86400000);
+    return { status: "ok", start: s2, end: e2 };
+  }
+  if (cfg.start && cfg.end) {
+    return { status: "ok", start: new Date(cfg.start + " 00:00:00"), end: new Date(cfg.end + " 23:59:59") };
+  }
+  if (cfg.start || cfg.end) return { status: "partial" };
+  return { status: "empty" };
+}
+
+function exceeds3Months(s, e) {
+  var limit = new Date(s.getFullYear(), s.getMonth() + 3, s.getDate());
+  return e >= limit;
+}
+
+function validateRankSearch() {
+  clearTimeErr();
+  var r = parseRange(state.rankReceive);
+  if (r.status !== "ok") {
+    document.getElementById("rankReceiveBox").classList.add("err");
+    document.getElementById("rankReceiveErr").textContent = "请选择线索领取时间";
+    toast("请选择线索领取时间");
+    return false;
+  }
+  if (state.rankReceive.type === "defined" && exceeds3Months(r.start, r.end)) {
+    document.getElementById("rankReceiveBox").classList.add("err");
+    document.getElementById("rankReceiveErr").textContent = "时间范围不能超过3个月";
+    toast("时间范围不能超过3个月");
+    return false;
+  }
+  var d = parseRange(state.rankDeal);
+  if (d.status === "partial") {
+    document.getElementById("rankDealBox").classList.add("err");
+    document.getElementById("rankDealErr").textContent = "请选择完整的成交时间";
+    toast("请选择完整的成交时间");
+    return false;
+  }
+  if (d.status === "ok") {
+    if (state.rankDeal.type === "defined" && exceeds3Months(d.start, d.end)) {
+      document.getElementById("rankDealBox").classList.add("err");
+      document.getElementById("rankDealErr").textContent = "时间范围不能超过3个月";
+      toast("时间范围不能超过3个月");
+      return false;
+    }
+    if (d.end.getTime() <= r.start.getTime()) {
+      document.getElementById("rankDealBox").classList.add("err");
+      document.getElementById("rankDealErr").textContent = "成交时间不能早于线索领取时间";
+      toast("成交时间不能早于线索领取时间");
+      return false;
+    }
+  }
+  return true;
+}
+
+function searchRankWecom() {
+  if (!validateRankSearch()) return;
+  renderRankTable();
+  toast("已按最新条件刷新排行榜", "success");
+}
+
+function medalSvg(rank) {
+  var bg = rank === 1 ? "#fadb14" : rank === 2 ? "#e8e8e8" : "#d48806";
+  var numColor = rank === 2 ? "#595959" : "#fff";
+  return '<span class="medal"><svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="10" fill="' + bg + '" stroke="#fff" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="bold" fill="' + numColor + '">' + rank + '</text></svg></span>';
+}
+
+function getRankDataset() {
+  var src = document.getElementById("rankSource").value;
+  var rows = WORKER_STATS.map(function (w) {
+    var arpu = w.receive > 0 ? Number((w.baseAmount / w.receive).toFixed(2)) : 0;
+    return {
+      worker: w.worker,
+      arpu: arpu,
+      microGroup: w.microGroup,
+      team: w.team,
+      stage: w.stage,
+      source: w.source,
+      levels: w.levels
+    };
+  });
+
+  if (state.demo === "empty") return [];
+  if (state.demo === "tie" && rows.length >= 2) {
+    rows[1].arpu = rows[0].arpu; // 演示第 1 名并列，下一名为 NO.3
+  }
+
+  return rows.filter(function (r) {
+    if (state.stage !== "all" && r.stage !== state.stage) return false;
+    if (src && r.source !== src) return false;
+    if (state.rankLevels.length && !state.rankLevels.some(function (lv) { return r.levels.indexOf(lv) > -1; })) return false;
+    return true;
+  }).sort(function (a, b) {
+    return b.arpu - a.arpu;
+  });
+}
+
+function renderRankTable() {
+  var list = getRankDataset();
+  var tbody = document.getElementById("rankTbody");
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty">暂无数据</td></tr>';
+    return;
+  }
+
+  var rank = 1;
+  var html = "";
+  for (var i = 0; i < list.length; i++) {
+    if (i > 0 && list[i].arpu !== list[i - 1].arpu) {
+      rank = i + 1;
+    }
+    var item = list[i];
+    var cls = "";
+    if (item.arpu > 0) {
+      if (rank === 1) cls = "rank-row-1";
+      else if (rank === 2) cls = "rank-row-2";
+      else if (rank === 3) cls = "rank-row-3";
+      else if (rank <= 10) cls = "rank-row-10";
+      else if (rank <= 20) cls = "rank-row-20";
+    }
+    var nameHtml = item.arpu > 0 && rank <= 3
+      ? '<span class="name-cell">' + medalSvg(rank) + '<span>' + item.worker + '</span></span>'
+      : item.worker;
+    html += '<tr class="' + cls + '">' +
+      '<td>NO.' + rank + '</td>' +
+      '<td>' + nameHtml + '</td>' +
+      '<td>' + item.arpu.toFixed(2) + '</td>' +
+      '<td>' + item.microGroup + '</td>' +
+      '<td>' + item.team + '</td>' +
+    '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function renderConvTable(showTip) {
+  var org = document.getElementById("convOrg").value;
+  var worker = document.getElementById("convWorker").value;
+  var src = document.getElementById("convSource").value;
+  var rows = WORKER_STATS.filter(function (w) {
+    if (org && w.microGroup !== org) return false;
+    if (worker && w.worker !== worker) return false;
+    if (src && w.source !== src) return false;
+    return true;
+  });
+
+  var tbody = document.getElementById("convTbody");
+  var tfoot = document.getElementById("convTfoot");
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="12" class="empty">暂无数据</td></tr>';
+    tfoot.innerHTML = "";
+    return;
+  }
+
+  var totR = 0, totC = 0, totA = 0;
+  rows.forEach(function (r) { totR += r.receive; totC += r.convCount; totA += r.baseAmount; });
+  var n = rows.length;
+  var avgR = totR / n, avgC = totC / n, avgA = totA / n;
+  var avgRate = totR > 0 ? totC / totR : 0;
+  var avgUnit = totC > 0 ? totA / totC : 0;
+  var avgArpu = totR > 0 ? totA / totR : 0;
+
+  function arrow(val, avg) {
+    if (val > avg) return '<span class="up">↑</span>';
+    if (val < avg) return '<span class="down">↓</span>';
+    return '';
+  }
+
+  tbody.innerHTML = rows.map(function (r, idx) {
+    var rate = r.receive > 0 ? r.convCount / r.receive : 0;
+    var unit = r.convCount > 0 ? r.baseAmount / r.convCount : 0;
+    var arpu = r.receive > 0 ? r.baseAmount / r.receive : 0;
+    return '<tr>' +
+      '<td>' + (idx + 1) + '</td>' +
+      '<td>' + r.receive + arrow(r.receive, avgR) + '</td>' +
+      '<td>' + r.convCount + arrow(r.convCount, avgC) + '</td>' +
+      '<td title="' + r.refundNote + '">' + r.baseAmount.toFixed(2) + arrow(r.baseAmount, avgA) + '</td>' +
+      '<td>' + (rate * 100).toFixed(2) + '%' + arrow(rate, avgRate) + '</td>' +
+      '<td>' + unit.toFixed(2) + arrow(unit, avgUnit) + '</td>' +
+      '<td>' + arpu.toFixed(2) + arrow(arpu, avgArpu) + '</td>' +
+      '<td>' + r.worker + '</td>' +
+      '<td>' + r.group + '</td>' +
+      '<td>' + r.microGroup + '</td>' +
+      '<td>' + r.team + '</td>' +
+      '<td>' + r.stageName + '</td>' +
+    '</tr>';
+  }).join("");
+
+  tfoot.innerHTML =
+    '<tr class="sum"><td>统计</td><td>总：' + totR + '</td><td>总：' + totC + '</td><td>总：' + totA.toFixed(2) + '</td><td>—</td><td>—</td><td>—</td><td colspan="5"></td></tr>' +
+    '<tr class="avg"><td>均值</td><td>均：' + avgR.toFixed(2) + '</td><td>均：' + avgC.toFixed(2) + '</td><td>均：' + avgA.toFixed(2) + '</td><td>均：' + (avgRate * 100).toFixed(2) + '%</td><td>均：' + avgUnit.toFixed(2) + '</td><td>均：' + avgArpu.toFixed(2) + '</td><td colspan="5"></td></tr>';
+
+  if (showTip) toast("已按不扣减退款口径更新统计", "success");
+}
+
+function resetConv() {
+  document.getElementById("convOrg").value = "";
+  document.getElementById("convWorker").value = "";
+  document.getElementById("convSource").value = "";
+  document.getElementById("convReceiveMonth").value = "2026-11";
+  document.getElementById("convDealMonth").value = "2026-11";
+  renderConvTable();
+}
+
+renderTimeInput("receive");
+renderTimeInput("deal");
+renderRankTable();
+renderConvTable();
+
+window.DIFF_CHANGESET = {
+  "meta": {
+    "slug": "rank-person-wecom-conversion",
+    "prdUrl": "https://guanghe.feishu.cn/docx/YvmqdjLYSodxalx1osmcqhdknQb",
+    "demoControls": [
+      { "id": "normal", "label": "正常数据" },
+      { "id": "tie", "label": "ARPU并列" },
+      { "id": "empty", "label": "空态" },
+      { "id": "invalidTime", "label": "时间校验失败" }
+    ]
+  },
+  "changes": [
+    {
+      "id": "chg-1",
+      "page": "个人排行榜",
+      "pageKey": "rankPerson",
+      "module": "一级Tab入口",
+      "target": "#tabWecom",
+      "level": "module",
+      "type": "new",
+      "title": "个人排行榜新增「企微转化」一级 Tab",
+      "desc": "在数据统计 → 个人排行榜的一级 Tab 栏中，于「当配营收」之后、「武汉电销营收」之前新增「企微转化」Tab。",
+      "before": "无此功能，个人排行榜仅包含营收、当配营收、武汉电销营收等 Tab",
+      "after": "新增「企微转化」一级 Tab，点击后展示学段子 Tab、筛选栏与企微转化 ARPU 排行榜",
+      "examples": [
+        "点击「企微转化」Tab：默认选中「全部」子 Tab 并按默认条件查询展示排行榜"
+      ],
+      "prd": {
+        "section": "7.1.1 【新增】企微转化 Tab",
+        "blockId": "doxcnaKrnQLMwjmIzonsahosTxd"
+      }
+    },
+    {
+      "id": "chg-2",
+      "page": "个人排行榜",
+      "pageKey": "rankPerson",
+      "module": "学段子Tab",
+      "target": "#subTabs",
+      "level": "module",
+      "type": "new",
+      "title": "「企微转化」下展示全部、小学、初中、高中四个子 Tab",
+      "desc": "在「企微转化」Tab 下按「全部」「小学」「初中」「高中」顺序展示四个子 Tab，默认选中「全部」，按坐席所属学段过滤排行榜数据。",
+      "before": "无此功能",
+      "after": "固定展示「全部」「小学」「初中」「高中」四个子 Tab，切换时沿用当前筛选项刷新对应学段坐席排名",
+      "examples": [
+        "全部：展示全部学段在榜坐席",
+        "小学 / 初中 / 高中：仅展示所属学段对应小学 / 初中 / 高中的坐席排名"
+      ],
+      "prd": {
+        "section": "7.1.2 【新增】全部-小学-初中-高中四个子 Tab",
+        "blockId": "doxcnjCFAx6aZmqKWG4mH4RFyng"
+      }
+    },
+    {
+      "id": "chg-3",
+      "page": "个人排行榜",
+      "pageKey": "rankPerson",
+      "module": "筛选栏",
+      "target": "#rankFilterBar",
+      "level": "module",
+      "type": "new",
+      "title": "复用企微转化统计四个筛选项并支持搜索",
+      "desc": "子 Tab 下方提供线索等级、来源、线索领取时间、成交时间四个筛选项及搜索按钮，默认条件与校验规则沿用企微转化统计页面。",
+      "before": "无此功能",
+      "after": "展示线索等级（多选含无等级）、来源（单选 AI机器人/企业微信）、线索领取时间（必填默认当月）、成交时间（选填默认当月可清空）四个筛选项",
+      "examples": [
+        "线索领取时间自定义超过 3 个月或为空：提示对应校验错误且不触发查询",
+        "成交时间早于线索领取时间：提示「成交时间不能早于线索领取时间」"
+      ],
+      "prd": {
+        "section": "7.1.3 【新增】企微转化筛选栏",
+        "blockId": "doxcnDPD1OXTIdXbbQER8awrUJf"
+      }
+    },
+    {
+      "id": "chg-4",
+      "page": "个人排行榜",
+      "pageKey": "rankPerson",
+      "module": "排行榜列表",
+      "target": "#rankTableHead",
+      "level": "module",
+      "type": "new",
+      "title": "展示企微转化 ARPU 排行榜字段并按 ARPU 降序排名",
+      "desc": "列表展示「排名」「坐席名称」「企微转化arpu值」「所属小组」「所属团队」五个字段，数据取值来自企微转化统计页面，按企微转化 ARPU 值从高到低排名。",
+      "before": "无此功能",
+      "after": "展示 5 列字段，按企微转化 ARPU 值降序排列；ARPU 相同则名次并列且后续名次顺延，前三名与前 20 名沿用个人排行榜高亮样式",
+      "examples": [
+        "ARPU 并列示例：周智康01 与陈佳明 ARPU 均为 125.60 时并列 NO.1，下一名顺延为 NO.3",
+        "ARPU 为 0.00 时参与排名但行底色不高亮"
+      ],
+      "prd": {
+        "section": "7.1.4 【新增】企微转化排行榜列表与 ARPU 排名",
+        "blockId": "doxcnVDIJhSHmWXaEquRDEg4Gyb"
+      }
+    },
+    {
+      "id": "chg-5",
+      "page": "企微转化统计",
+      "pageKey": "wecomConversion",
+      "module": "转化金额口径",
+      "target": "#convAmountCol",
+      "level": "field",
+      "type": "logic",
+      "title": "企微转化统计「转化金额」取值不扣减退款",
+      "desc": "企微转化统计页面的「转化金额」改为取未扣减退款的原始订单金额，部分退款和全额退款均不再扣减；客单价、ARPU、汇总行及导出同步按该口径统计。",
+      "before": "转化金额取扣减退款后的实得金额，部分退款按扣减后金额计入，全额退款或扣减后不大于 298 元不计入",
+      "after": "转化金额取未扣减退款的原始订单金额，部分退款与全额退款均按原订单金额计入（原金额大于 298 元即满足金额门槛）",
+      "examples": [
+        "订单原金额 1200 元后部分退款 300 元：改前计 900.00 元，改后计 1200.00 元",
+        "订单原金额 998 元后全额退款 998 元：改前计 0.00 元且不计入转化，改后计 998.00 元"
+      ],
+      "prd": {
+        "section": "7.2.1 【修改】转化金额取值不扣减退款",
+        "blockId": "doxcniv0QHcSnIAOPU3jPNtIJPc"
+      }
+    }
+  ]
+};
+
+window.DIFF_HOOKS = {
+  locate: function (change) {
+    if (change.pageKey === "wecomConversion") {
+      switchPage("wecomConversion");
+    } else {
+      switchPage("rankPerson");
+      switchRankTopTab("wecom", document.getElementById("tabWecom"));
+    }
+  },
+  setDemoState: function (id) {
+    state.demo = id;
+    switchPage("rankPerson");
+    switchRankTopTab("wecom", document.getElementById("tabWecom"));
+    clearTimeErr();
+    if (id === "invalidTime") {
+      state.rankReceive.type = "month";
+      state.rankReceive.month = "2026-11";
+      state.rankDeal.type = "month";
+      state.rankDeal.month = "2026-10";
+      document.getElementById("rankReceiveType").value = "month";
+      document.getElementById("rankDealType").value = "month";
+      renderTimeInput("receive");
+      renderTimeInput("deal");
+      validateRankSearch();
+    } else {
+      state.rankReceive.type = "month";
+      state.rankReceive.month = "2026-11";
+      state.rankDeal.type = "month";
+      state.rankDeal.month = "2026-11";
+      document.getElementById("rankReceiveType").value = "month";
+      document.getElementById("rankDealType").value = "month";
+      renderTimeInput("receive");
+      renderTimeInput("deal");
+      renderRankTable();
+    }
+    if (window.__diffRemeasure) window.__diffRemeasure();
+  }
+};
+</script>
+<script>
+(function () {
+  var data = window.DIFF_CHANGESET || { meta: {}, changes: [] };
+  var meta = data.meta || {};
+  var CHANGES = data.changes || [];
+  var TYPE = { logic: "逻辑", "new": "新增", copy: "文案", enum: "枚举口径", flow: "流程", "delete": "删除" };
+  var LEVEL = { page: "页面", module: "模块", field: "字段" };
+  var slug = meta.slug || "prd";
+  var LS_KEY = "proto-note:" + slug + ":modules:v1";
+  var LS_RAIL = "proto-note:" + slug + ":rail:v1";
+
+  var style = document.createElement("style");
+  style.textContent = [
+    "#diffPage, .page { position: relative; }",
+    "#diffRail { position: fixed; top: 0; right: 0; width: 360px; height: 100%; z-index: 9100; background: #0c2340; color: #d7e4f2; display: flex; flex-direction: column; box-shadow: -8px 0 28px rgba(0,0,0,.28); font-size: 13px; }",
+    "#diffRail.collapsed { display: none; }",
+    "#diffFab { position: fixed; right: 18px; bottom: 18px; z-index: 9100; display: none; background: #0c2340; color: #fff; border: 0; border-radius: 18px; height: 36px; padding: 0 14px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }",
+    "#diffFab.show { display: inline-flex; align-items: center; }",
+    ".diff-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 8px; }",
+    ".diff-head b { font-size: 15px; color: #fff; font-weight: 600; }",
+    ".diff-icon { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: #9fc0de; cursor: pointer; }",
+    ".diff-icon:hover { background: rgba(255,255,255,.08); color: #fff; }",
+    ".diff-demo { display: flex; gap: 4px; padding: 0 12px 10px; }",
+    ".diff-demo button { flex: 1; height: 28px; border: 0; border-radius: 6px; background: #16365a; color: #b7cbe0; padding: 0 4px; font-size: 12px; cursor: pointer; }",
+    ".diff-demo button.on { background: #1f6feb; color: #fff; }",
+    ".diff-mods { padding: 0 12px 8px; display: flex; flex-direction: column; gap: 8px; }",
+    ".diff-group { background: #102c4c; border-radius: 8px; padding: 8px 10px; }",
+    ".diff-group .name { color: #8fb4d6; font-size: 12px; margin-bottom: 4px; }",
+    ".diff-check { display: flex; align-items: center; gap: 8px; padding: 4px 0; color: #e7f0f8; cursor: pointer; }",
+    ".diff-check input { accent-color: #3b82f6; }",
+    "#diffCards { flex: 1; overflow: auto; padding: 4px 12px 20px; }",
+    ".diff-card { background: #14365c; border: 1px solid transparent; border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer; }",
+    ".diff-card:hover, .diff-card.pin { border-color: #f0b429; }",
+    ".diff-no { display: inline-flex; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #f0b429; color: #1a1a1a; font-weight: 700; font-size: 12px; align-items: center; justify-content: center; }",
+    ".diff-card h4 { margin: 8px 0 4px; font-size: 14px; color: #fff; font-weight: 600; }",
+    ".diff-meta { color: #8fb4d6; font-size: 12px; }",
+    ".diff-card p { margin: 8px 0; line-height: 1.55; color: #d7e4f2; }",
+    ".diff-ba { display: flex; gap: 8px; margin-top: 6px; line-height: 1.5; }",
+    ".diff-ba span { flex: none; width: 20px; height: 20px; border-radius: 4px; background: #0c2340; color: #f0b429; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }",
+    ".diff-ba div { min-width: 0; }",
+    ".diff-ex { margin: 8px 0 0; padding-left: 18px; color: #c5d7ea; }",
+    ".diff-ex li { margin: 2px 0; }",
+    ".diff-link { display: inline-block; margin-top: 8px; color: #7cc4ff; text-decoration: none; }",
+    ".diff-link:hover { text-decoration: underline; }",
+    ".diff-anchor { position: absolute; z-index: 9000; width: 22px; height: 22px; border: 0; border-radius: 11px; background: #f0b429; color: #1a1a1a; font-weight: 700; font-size: 12px; padding: 0; transform: translate(-2px, -2px); box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer; }",
+    ".diff-anchor.pin { outline: 2px solid #fff; }",
+    ".diff-pulse { animation: diffPulse 1.1s ease 2; }",
+    "@keyframes diffPulse { 0% { box-shadow: 0 0 0 0 rgba(240,180,41,.7); } 100% { box-shadow: 0 0 0 8px rgba(240,180,41,0); } }",
+    "#diffCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 8900; pointer-events: none; }"
+  ].join("\n");
+  document.head.appendChild(style);
+
+  var rail = document.createElement("div");
+  rail.id = "diffRail";
+  rail.innerHTML = '<div class="diff-head"><b>变更批注</b><button class="diff-icon" id="diffCollapse" type="button" aria-label="收起批注栏">›</button></div><div class="diff-demo" id="diffDemo"></div><div class="diff-mods" id="diffMods"></div><div id="diffCards"></div>';
+  var fab = document.createElement("button");
+  fab.id = "diffFab";
+  fab.type = "button";
+  fab.textContent = "变更批注";
+  var canvas = document.createElement("canvas");
+  canvas.id = "diffCanvas";
+  document.body.appendChild(rail);
+  document.body.appendChild(fab);
+  document.body.appendChild(canvas);
+  var ctx = canvas.getContext("2d");
+
+  function esc(text) {
+    return String(text == null ? "" : text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function pageEl() {
+    return document.getElementById("diffPage") || document.querySelector(".page") || document.body;
+  }
+  function prdHref(item) {
+    var base = String(meta.prdUrl || "").replace(/#.*$/, "");
+    var blockId = item.prd && item.prd.blockId;
+    if (!base) return "";
+    return base + (blockId ? "#" + blockId : "");
+  }
+
+  var modules = [];
+  CHANGES.forEach(function (item) {
+    var key = item.page + "::" + item.module;
+    if (modules.indexOf(key) < 0) modules.push(key);
+  });
+  var stored = null;
+  try { stored = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (e) { stored = null; }
+  var checked = {};
+  modules.forEach(function (key) {
+    if (!stored) checked[key] = true;
+    else checked[key] = stored[key] === undefined ? true : !!stored[key];
+  });
+  var railOpen = localStorage.getItem(LS_RAIL) !== "0";
+  var pinId = null;
+  var hoverId = null;
+  var demo = (meta.demoControls && meta.demoControls[0] && meta.demoControls[0].id) || "";
+
+  function scrollTo(el) {
+    if (!el) return;
+    try { el.scrollIntoView({ behavior: "instant", block: "center", inline: "nearest" }); }
+    catch (e) { el.scrollIntoView(); }
+    var railW = rail.classList.contains("collapsed") ? 0 : 360;
+    var rect = el.getBoundingClientRect();
+    var limit = window.innerWidth - railW - 28;
+    if (rect.left > limit - 24) {
+      var scroller = el.closest(".table-wrap") || pageEl();
+      scroller.scrollLeft += rect.right - limit;
+    }
+  }
+  function pulse(el) {
+    if (!el) return;
+    el.classList.remove("diff-pulse");
+    void el.offsetWidth;
+    el.classList.add("diff-pulse");
+  }
+  function visibleChanges() {
+    return CHANGES.filter(function (item) { return checked[item.page + "::" + item.module]; });
+  }
+  function saveChecked() {
+    localStorage.setItem(LS_KEY, JSON.stringify(checked));
+  }
+  function focusChange(change) {
+    if (window.DIFF_HOOKS && typeof DIFF_HOOKS.locate === "function") DIFF_HOOKS.locate(change);
+    setTimeout(function () {
+      var el = document.querySelector(change.target);
+      scrollTo(el);
+      pulse(el);
+      measure();
+    }, 30);
+  }
+
+  function paintDemo() {
+    var box = document.getElementById("diffDemo");
+    var controls = meta.demoControls || [];
+    box.innerHTML = "";
+    if (!controls.length) {
+      box.style.display = "none";
+      return;
+    }
+    box.style.display = "";
+    controls.forEach(function (pair) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = pair.label;
+      btn.className = demo === pair.id ? "on" : "";
+      btn.onclick = function () {
+        demo = pair.id;
+        if (window.DIFF_HOOKS && typeof DIFF_HOOKS.setDemoState === "function") DIFF_HOOKS.setDemoState(pair.id);
+        paintDemo();
+        measure();
+      };
+      box.appendChild(btn);
+    });
+  }
+  function paintMods() {
+    var box = document.getElementById("diffMods");
+    box.innerHTML = "";
+    var pages = [];
+    modules.forEach(function (key) {
+      var page = key.split("::")[0];
+      if (pages.indexOf(page) < 0) pages.push(page);
+    });
+    pages.forEach(function (page) {
+      var group = document.createElement("div");
+      group.className = "diff-group";
+      var name = document.createElement("div");
+      name.className = "name";
+      name.textContent = page;
+      group.appendChild(name);
+      modules.forEach(function (key) {
+        if (key.split("::")[0] !== page) return;
+        var label = document.createElement("label");
+        label.className = "diff-check";
+        var input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = !!checked[key];
+        input.onchange = function () {
+          checked[key] = input.checked;
+          saveChecked();
+          if (input.checked) {
+            var first = CHANGES.filter(function (item) { return item.page + "::" + item.module === key; })[0];
+            pinId = first.id;
+            paintCards();
+            focusChange(first);
+          } else {
+            if (pinId && !visibleChanges().some(function (item) { return item.id === pinId; })) pinId = null;
+            paintCards();
+            measure();
+          }
+        };
+        var text = document.createElement("span");
+        text.textContent = key.split("::")[1];
+        label.appendChild(input);
+        label.appendChild(text);
+        group.appendChild(label);
+      });
+      box.appendChild(group);
+    });
+  }
+  function paintCards() {
+    var box = document.getElementById("diffCards");
+    box.innerHTML = "";
+    visibleChanges().forEach(function (item) {
+      var index = CHANGES.indexOf(item) + 1;
+      var no = (index < 10 ? "0" : "") + index;
+      var card = document.createElement("article");
+      card.className = "diff-card" + (pinId === item.id ? " pin" : "");
+      card.setAttribute("data-id", item.id);
+      var examples = (item.examples || []).map(function (line) { return "<li>" + esc(line) + "</li>"; }).join("");
+      var href = prdHref(item);
+      var section = item.prd && item.prd.section;
+      card.innerHTML =
+        '<span class="diff-no">' + no + '</span>' +
+        '<h4>' + esc(item.title) + '</h4>' +
+        '<div class="diff-meta">' + esc(TYPE[item.type] || item.type) + " · " + esc(LEVEL[item.level] || item.level) + '</div>' +
+        '<p>' + esc(item.desc) + '</p>' +
+        '<div class="diff-ba"><span>前</span><div>' + esc(item.before) + '</div></div>' +
+        '<div class="diff-ba"><span>后</span><div>' + esc(item.after) + '</div></div>' +
+        (examples ? '<ul class="diff-ex">' + examples + '</ul>' : '') +
+        (href && section ? '<a class="diff-link" target="_blank" rel="noopener" href="' + esc(href) + '">PRD · ' + esc(section) + '</a>' : '');
+      card.onmouseenter = function () { hoverId = item.id; draw(); };
+      card.onmouseleave = function () { if (hoverId === item.id) hoverId = null; draw(); };
+      card.onclick = function (e) {
+        if (e.target.closest("a")) return;
+        pinId = item.id;
+        paintCards();
+        var active = document.querySelector('.diff-card[data-id="' + item.id + '"]');
+        if (active) active.scrollIntoView({ block: "nearest" });
+        focusChange(item);
+      };
+      box.appendChild(card);
+    });
+  }
+  function syncRail() {
+    rail.classList.toggle("collapsed", !railOpen);
+    fab.classList.toggle("show", !railOpen);
+    localStorage.setItem(LS_RAIL, railOpen ? "1" : "0");
+    var page = pageEl();
+    var spacer = document.getElementById("diffSpacer");
+    if (railOpen) {
+      if (!spacer) {
+        spacer = document.createElement("div");
+        spacer.id = "diffSpacer";
+        spacer.style.cssText = "width:calc(100% + 360px);height:1px;pointer-events:none;";
+        page.appendChild(spacer);
+      }
+    } else if (spacer) {
+      spacer.remove();
+    }
+  }
+  function shown(el) {
+    return !!(el && el.getClientRects().length);
+  }
+  function measure() {
+    document.querySelectorAll(".diff-anchor").forEach(function (node) { node.remove(); });
+    var page = pageEl();
+    var pageRect = page.getBoundingClientRect();
+    visibleChanges().forEach(function (item) {
+      var el = document.querySelector(item.target);
+      if (!shown(el)) return;
+      var rect = el.getBoundingClientRect();
+      var anchor = document.createElement("button");
+      anchor.type = "button";
+      anchor.className = "diff-anchor" + (pinId === item.id ? " pin" : "");
+      anchor.setAttribute("data-id", item.id);
+      var index = CHANGES.indexOf(item) + 1;
+      anchor.textContent = (index < 10 ? "0" : "") + index;
+      anchor.style.left = (rect.left - pageRect.left + page.scrollLeft) + "px";
+      anchor.style.top = (rect.top - pageRect.top + page.scrollTop) + "px";
+      anchor.onclick = function (e) {
+        e.stopPropagation();
+        pinId = item.id;
+        hoverId = null;
+        if (!railOpen) {
+          railOpen = true;
+          syncRail();
+        }
+        paintCards();
+        var card = document.querySelector('.diff-card[data-id="' + item.id + '"]');
+        if (card) card.scrollIntoView({ block: "nearest" });
+        pulse(el);
+        measure();
+      };
+      anchor.onmouseenter = function () { hoverId = item.id; draw(); };
+      anchor.onmouseleave = function () { if (hoverId === item.id) hoverId = null; draw(); };
+      page.appendChild(anchor);
+      anchor.style.visibility = "hidden";
+      var top = document.elementFromPoint(rect.left + 11, rect.top + 11);
+      anchor.style.visibility = "";
+      if (top && top.closest && top.closest("#diffRail")) anchor.style.display = "none";
+    });
+    draw();
+  }
+  window.__diffRemeasure = function () { measure(); };
+  function resizeCanvas() {
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.style.width = window.innerWidth + "px";
+    canvas.style.height = window.innerHeight + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+  function draw() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    if (!railOpen) return;
+    var id = pinId || hoverId;
+    if (!id) return;
+    var card = document.querySelector('.diff-card[data-id="' + id + '"]');
+    var anchor = document.querySelector('.diff-anchor[data-id="' + id + '"]');
+    if (!card || !anchor || anchor.style.display === "none") return;
+    var a = card.getBoundingClientRect();
+    var b = anchor.getBoundingClientRect();
+    var page = pageEl().getBoundingClientRect();
+    if (b.bottom < page.top || b.top > page.bottom || b.right < page.left || b.left > page.right) return;
+    var x1 = a.left;
+    var y1 = Math.min(Math.max(a.top + a.height / 2, 8), window.innerHeight - 8);
+    var x2 = b.left + b.width / 2;
+    var y2 = b.top + b.height / 2;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.bezierCurveTo((x1 + x2) / 2, y1, (x1 + x2) / 2, y2, x2, y2);
+    ctx.strokeStyle = "#f0b429";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  document.getElementById("diffCollapse").onclick = function () { railOpen = false; syncRail(); measure(); };
+  fab.onclick = function () { railOpen = true; syncRail(); measure(); };
+  rail.addEventListener("click", function (e) { e.stopPropagation(); });
+  pageEl().addEventListener("scroll", measure);
+  window.addEventListener("resize", function () { resizeCanvas(); measure(); });
+  document.querySelectorAll(".table-wrap").forEach(function (node) { node.addEventListener("scroll", measure); });
+  paintDemo();
+  paintMods();
+  paintCards();
+  syncRail();
+  resizeCanvas();
+  measure();
+})();
+</script>
+</body>
+</html>
