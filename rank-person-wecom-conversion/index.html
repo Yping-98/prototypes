@@ -77,7 +77,8 @@ select.ctl { min-width: 118px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 10px 12px; border-bottom: 1px solid #ebeef5; border-right: 1px solid #ebeef5; text-align: center; white-space: nowrap; }
 th:last-child, td:last-child { border-right: 0; }
-th { background: #fff; color: #909399; font-weight: 500; position: sticky; top: 0; z-index: 2; }
+th { height: 39px; background: #fff; color: #909399; font-weight: 500; position: sticky; top: 0; z-index: 3; }
+.my-top-row td { position: sticky; top: 39px; z-index: 2; background: #fff; color: #02a7f0; font-weight: 600; box-shadow: 0 2px 4px rgba(0,0,0,.08); }
 .rank-row-1 { background: #d9001b; color: #fff; font-weight: 500; }
 .rank-row-2 { background: #f59a23; color: #fff; font-weight: 500; }
 .rank-row-3 { background: #02a7f0; color: #fff; font-weight: 500; }
@@ -127,7 +128,7 @@ tfoot tr.sum td { bottom: 38px; } tfoot tr.avg td { bottom: 0; }
   <header class="topbar">
     <strong id="topPageTitle">个人排行榜</strong>
     <div class="notice">今日已领0，优质线索池上限60/日；今日已领0，自助线索池上限20/日</div>
-    <span>liyingping</span>
+    <span>董玉杰</span>
   </header>
   <div class="tagsbar">
     <span>首页</span>
@@ -254,12 +255,11 @@ tfoot tr.sum td { bottom: 38px; } tfoot tr.avg td { bottom: 0; }
           <div class="f-item">
             <select class="ctl" id="convWorker" onchange="renderConvTable()">
               <option value="">请选择坐席</option>
-              <option value="刘张羽">刘张羽</option>
-              <option value="张柯">张柯</option>
-              <option value="郭晓华">郭晓华</option>
+              <option value="周智康01">周智康01</option>
               <option value="陈霖">陈霖</option>
               <option value="曹芹">曹芹</option>
-              <option value="周智康01">周智康01</option>
+              <option value="董玉杰">董玉杰</option>
+              <option value="刘张羽">刘张羽</option>
             </select>
           </div>
           <div class="f-item">
@@ -326,20 +326,34 @@ tfoot tr.sum td { bottom: 38px; } tfoot tr.avg td { bottom: 0; }
 <div class="toast" id="toast"></div>
 
 <script>
-// 模拟企微转化统计坐席数据源（含原金额、退款后金额，展示“不扣减退款”对转化金额及 ARPU 的影响）
+var CURRENT_USER = "董玉杰";
+
+// 24 名坐席模拟数据（覆盖全部/小学/初中/高中，演示前20名截断、第22名本人置顶、全量权限与不扣减退款口径）
 var WORKER_STATS = [
-  { worker: "周智康01", group: "*筑梦队-周智康", microGroup: "18-周智康", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 420, convCount: 16, baseAmount: 52752.00, afterRefundAmount: 48600.00, source: "wecom_non_ai", levels: ["A", "B"], refundNote: "含部分退款4152元，不扣减" },
-  { worker: "陈霖", group: "*胜天半子队-廖琪", microGroup: "16-廖琪", team: "第一军团", stage: "junior", stageName: "电销团队初中部", receive: 581, convCount: 12, baseAmount: 44976.00, afterRefundAmount: 43100.00, source: "ai_robot", levels: ["A", "B", "NONE"], refundNote: "含部分退款1876元，不扣减" },
-  { worker: "曹芹", group: "*小学四部-廖莹", microGroup: "4-廖莹", team: "星火军团", stage: "primary", stageName: "电销团队小学部", receive: 170, convCount: 6, baseAmount: 11200.00, afterRefundAmount: 9960.00, source: "wecom_non_ai", levels: ["A", "NONE"], refundNote: "含全额退款1240元，不扣减" },
-  { worker: "章奇林", group: "*梦之队-张宇航", microGroup: "6-张宇航", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 540, convCount: 13, baseAmount: 32972.00, afterRefundAmount: 32972.00, source: "ai_robot", levels: ["B", "C"], refundNote: "无退款" },
-  { worker: "魏伟强", group: "*地表最强队-朱婷婷", microGroup: "7-朱婷婷", team: "无畏军团", stage: "senior", stageName: "电销团队高中部", receive: 593, convCount: 11, baseAmount: 35806.99, afterRefundAmount: 32806.99, source: "wecom_non_ai", levels: ["A", "B"], refundNote: "含部分退款3000元，不扣减" },
-  { worker: "陈佳明", group: "*扬帆起航队-李磊", microGroup: "9-李磊", team: "扬帆军团", stage: "primary", stageName: "电销团队小学部", receive: 450, convCount: 10, baseAmount: 26100.00, afterRefundAmount: 24200.00, source: "ai_robot", levels: ["A", "B"], refundNote: "含部分退款1900元，不扣减" },
-  { worker: "汪林文", group: "*钞人队-余德龙", microGroup: "10-余德龙", team: "业绩最红团", stage: "senior", stageName: "电销团队高中部", receive: 547, convCount: 11, baseAmount: 26782.00, afterRefundAmount: 26782.00, source: "wecom_non_ai", levels: ["B", "C", "NONE"], refundNote: "无退款" },
-  { worker: "郭晓华", group: "*地表最强队-朱婷婷", microGroup: "7-朱婷婷", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 579, convCount: 9, baseAmount: 22780.00, afterRefundAmount: 21580.00, source: "ai_robot", levels: ["A", "C"], refundNote: "含部分退款1200元，不扣减" },
-  { worker: "张柯", group: "*梦之队-张宇航", microGroup: "6-张宇航", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 589, convCount: 13, baseAmount: 21470.00, afterRefundAmount: 21470.00, source: "wecom_non_ai", levels: ["A", "B", "C"], refundNote: "无退款" },
-  { worker: "马原", group: "*梦之队-张宇航", microGroup: "6-张宇航", team: "无畏军团", stage: "senior", stageName: "电销团队高中部", receive: 216, convCount: 6, baseAmount: 6390.00, afterRefundAmount: 6390.00, source: "ai_robot", levels: ["B"], refundNote: "无退款" },
-  { worker: "刘张羽", group: "*胜天半子队-廖琪", microGroup: "16-廖琪", team: "第一军团", stage: "junior", stageName: "电销团队初中部", receive: 192, convCount: 1, baseAmount: 4398.00, afterRefundAmount: 4398.00, source: "wecom_non_ai", levels: ["C", "NONE"], refundNote: "无退款" },
-  { worker: "左阳", group: "*钞票队-左阳", microGroup: "12-左阳", team: "业绩最红团", stage: "primary", stageName: "电销团队小学部", receive: 150, convCount: 0, baseAmount: 0, afterRefundAmount: 0, source: "ai_robot", levels: ["NONE"], refundNote: "无转化" }
+  { worker: "周智康01", group: "*筑梦队-周智康", microGroup: "18-周智康", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 420, convCount: 16, baseAmount: 52752.00, source: "wecom_non_ai", levels: ["A", "B"], refundNote: "含部分退款4152元，不扣减" },
+  { worker: "陈霖", group: "*胜天半子队-廖琪", microGroup: "16-廖琪", team: "第一军团", stage: "junior", stageName: "电销团队初中部", receive: 581, convCount: 12, baseAmount: 44976.00, source: "ai_robot", levels: ["A", "B", "NONE"], refundNote: "含部分退款1876元，不扣减" },
+  { worker: "曹芹", group: "*小学四部-廖莹", microGroup: "4-廖莹", team: "星火军团", stage: "primary", stageName: "电销团队小学部", receive: 170, convCount: 6, baseAmount: 11200.00, source: "wecom_non_ai", levels: ["A", "NONE"], refundNote: "含全额退款1240元，不扣减" },
+  { worker: "章奇林", group: "*梦之队-张宇航", microGroup: "6-张宇航", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 540, convCount: 13, baseAmount: 32972.00, source: "ai_robot", levels: ["B", "C"], refundNote: "无退款" },
+  { worker: "魏伟强", group: "*地表最强队-朱婷婷", microGroup: "7-朱婷婷", team: "无畏军团", stage: "senior", stageName: "电销团队高中部", receive: 593, convCount: 11, baseAmount: 35806.99, source: "wecom_non_ai", levels: ["A", "B"], refundNote: "含部分退款3000元，不扣减" },
+  { worker: "陈佳明", group: "*扬帆起航队-李磊", microGroup: "9-李磊", team: "扬帆军团", stage: "primary", stageName: "电销团队小学部", receive: 450, convCount: 10, baseAmount: 26100.00, source: "ai_robot", levels: ["A", "B"], refundNote: "含部分退款1900元，不扣减" },
+  { worker: "汪林文", group: "*钞人队-余德龙", microGroup: "10-余德龙", team: "业绩最红团", stage: "senior", stageName: "电销团队高中部", receive: 547, convCount: 11, baseAmount: 26782.00, source: "wecom_non_ai", levels: ["B", "C", "NONE"], refundNote: "无退款" },
+  { worker: "杨云华02", group: "*爆富队-杨云华", microGroup: "5-杨云华", team: "天冠军团", stage: "junior", stageName: "电销团队初中部", receive: 510, convCount: 9, baseAmount: 24200.00, source: "ai_robot", levels: ["A", "C"], refundNote: "无退款" },
+  { worker: "余坤01", group: "*钞人队-余德龙", microGroup: "10-余德龙", team: "业绩最红团", stage: "primary", stageName: "电销团队小学部", receive: 480, convCount: 8, baseAmount: 22100.00, source: "wecom_non_ai", levels: ["B"], refundNote: "无退款" },
+  { worker: "康阳", group: "*乘风队-康阳", microGroup: "3-康阳", team: "星火军团", stage: "senior", stageName: "电销团队高中部", receive: 500, convCount: 9, baseAmount: 22400.00, source: "ai_robot", levels: ["A", "B"], refundNote: "无退款" },
+  { worker: "黄畅01", group: "*无敌队-黄浩", microGroup: "13-黄浩", team: "平叛军团", stage: "junior", stageName: "电销团队初中部", receive: 520, convCount: 9, baseAmount: 21900.00, source: "wecom_non_ai", levels: ["A"], refundNote: "无退款" },
+  { worker: "朱文静01", group: "*天霸队-朱文静", microGroup: "2-朱文静", team: "天霸军团", stage: "primary", stageName: "电销团队小学部", receive: 495, convCount: 8, baseAmount: 20100.00, source: "ai_robot", levels: ["B", "NONE"], refundNote: "无退款" },
+  { worker: "胡园园01", group: "*筑梦队-周智康", microGroup: "18-周智康", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 510, convCount: 8, baseAmount: 20300.00, source: "wecom_non_ai", levels: ["A", "C"], refundNote: "无退款" },
+  { worker: "郭晓华", group: "*地表最强队-朱婷婷", microGroup: "7-朱婷婷", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 579, convCount: 9, baseAmount: 22780.00, source: "ai_robot", levels: ["A", "C"], refundNote: "含部分退款1200元，不扣减" },
+  { worker: "张柯", group: "*梦之队-张宇航", microGroup: "6-张宇航", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 589, convCount: 13, baseAmount: 21470.00, source: "wecom_non_ai", levels: ["A", "B", "C"], refundNote: "无退款" },
+  { worker: "乐清琴", group: "*钞票队-左阳", microGroup: "12-左阳", team: "业绩最红团", stage: "primary", stageName: "电销团队小学部", receive: 645, convCount: 10, baseAmount: 22900.00, source: "ai_robot", levels: ["A", "B"], refundNote: "无退款" },
+  { worker: "李琴", group: "*胜天半子队-廖琪", microGroup: "16-廖琪", team: "第一军团", stage: "senior", stageName: "电销团队高中部", receive: 400, convCount: 7, baseAmount: 13800.00, source: "wecom_non_ai", levels: ["B", "C"], refundNote: "无退款" },
+  { worker: "王超", group: "*无敌队-黄浩", microGroup: "13-黄浩", team: "平叛军团", stage: "junior", stageName: "电销团队初中部", receive: 580, convCount: 8, baseAmount: 18500.00, source: "ai_robot", levels: ["A"], refundNote: "无退款" },
+  { worker: "黄启伦", group: "*无敌队-黄浩", microGroup: "13-黄浩", team: "平叛军团", stage: "senior", stageName: "电销团队高中部", receive: 626, convCount: 9, baseAmount: 18800.00, source: "wecom_non_ai", levels: ["B"], refundNote: "无退款" },
+  { worker: "马原", group: "*梦之队-张宇航", microGroup: "6-张宇航", team: "无畏军团", stage: "senior", stageName: "电销团队高中部", receive: 216, convCount: 6, baseAmount: 6390.00, source: "ai_robot", levels: ["B"], refundNote: "无退款" },
+  { worker: "谭希军02", group: "*天冠队-谭希军", microGroup: "1-谭希军", team: "天冠军团", stage: "primary", stageName: "电销团队小学部", receive: 450, convCount: 5, baseAmount: 11800.00, source: "wecom_non_ai", levels: ["C"], refundNote: "无退款" },
+  { worker: "董玉杰", group: "*星火四部-袁文轩", microGroup: "4-袁文轩", team: "星火军团", stage: "primary", stageName: "电销团队小学部", receive: 460, convCount: 6, baseAmount: 11270.00, source: "ai_robot", levels: ["A", "B", "NONE"], refundNote: "含部分退款800元，不扣减" },
+  { worker: "刘张羽", group: "*胜天半子队-廖琪", microGroup: "16-廖琪", team: "第一军团", stage: "junior", stageName: "电销团队初中部", receive: 192, convCount: 1, baseAmount: 4398.00, source: "wecom_non_ai", levels: ["C", "NONE"], refundNote: "无退款" },
+  { worker: "左阳", group: "*钞票队-左阳", microGroup: "12-左阳", team: "业绩最红团", stage: "primary", stageName: "电销团队小学部", receive: 150, convCount: 0, baseAmount: 0, source: "ai_robot", levels: ["NONE"], refundNote: "无转化" }
 ];
 
 var state = {
@@ -421,9 +435,9 @@ function renderTimeInput(which) {
   var cfg = which === "receive" ? state.rankReceive : state.rankDeal;
   var host = document.getElementById(which === "receive" ? "rankReceiveControl" : "rankDealControl");
   if (cfg.type === "month") {
-    host.innerHTML = '<input type="month" class="ctl" id="' + which + 'ValMonth" value="' + (cfg.month || "") + '" onchange="updateTimeVal(\'' + which + '\', \'month\', this.value)">';
+    host.innerHTML = '<input type="month" class="ctl" value="' + (cfg.month || "") + '" onchange="updateTimeVal(\'' + which + '\', \'month\', this.value)">';
   } else if (cfg.type === "week") {
-    host.innerHTML = '<input type="week" class="ctl" id="' + which + 'ValWeek" value="' + (cfg.week || "") + '" onchange="updateTimeVal(\'' + which + '\', \'week\', this.value)">';
+    host.innerHTML = '<input type="week" class="ctl" value="' + (cfg.week || "") + '" onchange="updateTimeVal(\'' + which + '\', \'week\', this.value)">';
   } else {
     host.innerHTML = '<input type="date" class="ctl" value="' + (cfg.start || "") + '" onchange="updateTimeVal(\'' + which + '\', \'start\', this.value)"> 至 <input type="date" class="ctl" value="' + (cfg.end || "") + '" onchange="updateTimeVal(\'' + which + '\', \'end\', this.value)">';
   }
@@ -547,6 +561,10 @@ function medalSvg(rank) {
   return '<span class="medal"><svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="10" fill="' + bg + '" stroke="#fff" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="bold" fill="' + numColor + '">' + rank + '</text></svg></span>';
 }
 
+function userIconSvg() {
+  return '<span class="medal"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="8" r="4" fill="#02a7f0"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" fill="#02a7f0"/></svg></span>';
+}
+
 function getRankDataset() {
   var src = document.getElementById("rankSource").value;
   var rows = WORKER_STATS.map(function (w) {
@@ -586,29 +604,55 @@ function renderRankTable() {
   }
 
   var rank = 1;
-  var html = "";
+  var ranked = [];
   for (var i = 0; i < list.length; i++) {
     if (i > 0 && list[i].arpu !== list[i - 1].arpu) {
       rank = i + 1;
     }
-    var item = list[i];
-    var cls = "";
-    if (item.arpu > 0) {
-      if (rank === 1) cls = "rank-row-1";
-      else if (rank === 2) cls = "rank-row-2";
-      else if (rank === 3) cls = "rank-row-3";
-      else if (rank <= 10) cls = "rank-row-10";
-      else if (rank <= 20) cls = "rank-row-20";
+    var item = Object.assign({ rank: rank }, list[i]);
+    ranked.push(item);
+  }
+
+  var html = "";
+  var myItem = null;
+  for (var j = 0; j < ranked.length; j++) {
+    if (ranked[j].worker === CURRENT_USER) {
+      myItem = ranked[j];
+      break;
     }
-    var nameHtml = item.arpu > 0 && rank <= 3
-      ? '<span class="name-cell">' + medalSvg(rank) + '<span>' + item.worker + '</span></span>'
-      : item.worker;
+  }
+  if (myItem) {
+    html += '<tr id="rankMyTopRow" class="my-top-row">' +
+      '<td>NO.' + myItem.rank + '</td>' +
+      '<td><span class="name-cell">' + userIconSvg() + '<span>' + myItem.worker + '</span></span></td>' +
+      '<td>' + myItem.arpu.toFixed(2) + '</td>' +
+      '<td>' + myItem.microGroup + '</td>' +
+      '<td>' + myItem.team + '</td>' +
+    '</tr>';
+  }
+
+  var allowAll = state.demo === "viewAll";
+  var visibleRows = allowAll ? ranked : ranked.filter(function (r) { return r.rank <= 20; });
+
+  for (var k = 0; k < visibleRows.length; k++) {
+    var row = visibleRows[k];
+    var cls = "";
+    if (row.arpu > 0) {
+      if (row.rank === 1) cls = "rank-row-1";
+      else if (row.rank === 2) cls = "rank-row-2";
+      else if (row.rank === 3) cls = "rank-row-3";
+      else if (row.rank <= 10) cls = "rank-row-10";
+      else if (row.rank <= 20) cls = "rank-row-20";
+    }
+    var nameHtml = row.arpu > 0 && row.rank <= 3
+      ? '<span class="name-cell">' + medalSvg(row.rank) + '<span>' + row.worker + '</span></span>'
+      : row.worker;
     html += '<tr class="' + cls + '">' +
-      '<td>NO.' + rank + '</td>' +
+      '<td>NO.' + row.rank + '</td>' +
       '<td>' + nameHtml + '</td>' +
-      '<td>' + item.arpu.toFixed(2) + '</td>' +
-      '<td>' + item.microGroup + '</td>' +
-      '<td>' + item.team + '</td>' +
+      '<td>' + row.arpu.toFixed(2) + '</td>' +
+      '<td>' + row.microGroup + '</td>' +
+      '<td>' + row.team + '</td>' +
     '</tr>';
   }
   tbody.innerHTML = html;
@@ -693,7 +737,8 @@ window.DIFF_CHANGESET = {
     "slug": "rank-person-wecom-conversion",
     "prdUrl": "https://guanghe.feishu.cn/docx/YvmqdjLYSodxalx1osmcqhdknQb",
     "demoControls": [
-      { "id": "normal", "label": "正常数据" },
+      { "id": "normal", "label": "普通坐席(前20名)" },
+      { "id": "viewAll", "label": "全量排名权限" },
       { "id": "tie", "label": "ARPU并列" },
       { "id": "empty", "label": "空态" },
       { "id": "invalidTime", "label": "时间校验失败" }
@@ -766,17 +811,18 @@ window.DIFF_CHANGESET = {
       "id": "chg-4",
       "page": "个人排行榜",
       "pageKey": "rankPerson",
-      "module": "排行榜列表",
+      "module": "排行榜列表与范围",
       "target": "#rankTableHead",
       "level": "module",
       "type": "new",
-      "title": "展示企微转化 ARPU 排行榜字段并按 ARPU 降序排名",
-      "desc": "列表展示「排名」「坐席名称」「企微转化arpu值」「所属小组」「所属团队」五个字段，数据取值来自企微转化统计页面，按企微转化 ARPU 值从高到低排名。",
+      "title": "展示企微转化 ARPU 排行榜并默认展示前 20 名",
+      "desc": "列表展示「排名」「坐席名称」「企微转化arpu值」「所属小组」「所属团队」，数据取自企微转化统计并按 ARPU 降序排名；默认展示前 20 名，拥有「查看所有排名数据」权限时展示全部排名。",
       "before": "无此功能",
-      "after": "展示 5 列字段，按企微转化 ARPU 值降序排列；ARPU 相同则名次并列且后续名次顺延，前三名与前 20 名沿用个人排行榜高亮样式",
+      "after": "展示 5 列字段并按 ARPU 降序排名（并列顺延）；无全量权限默认仅展示前 20 名，有「查看所有排名数据」权限展示全部在榜坐席",
       "examples": [
-        "ARPU 并列示例：周智康01 与陈佳明 ARPU 均为 125.60 时并列 NO.1，下一名顺延为 NO.3",
-        "ARPU 为 0.00 时参与排名但行底色不高亮"
+        "普通坐席视角：下方列表最多展示前 20 名（含第 20 名并列）",
+        "拥有查看所有排名数据权限：下方列表完整展示第 1 名至末名全部在榜坐席",
+        "ARPU 并列示例：两名坐席 ARPU 同为 125.60 时并列 NO.1，下一名顺延为 NO.3"
       ],
       "prd": {
         "section": "7.1.4 【新增】企微转化排行榜列表与 ARPU 排名",
@@ -785,6 +831,27 @@ window.DIFF_CHANGESET = {
     },
     {
       "id": "chg-5",
+      "page": "个人排行榜",
+      "pageKey": "rankPerson",
+      "module": "置顶本人排名",
+      "target": "#rankMyTopRow",
+      "level": "module",
+      "type": "new",
+      "title": "列表顶部固定置顶展示当前登录人的个人排名",
+      "desc": "沿用营收排行榜交互：普通坐席在榜时，表格第一行吸顶固定展示当前登录人在全量榜单中的真实排名及数据，下方再依次展示第 1 名起的排行榜。",
+      "before": "无此功能",
+      "after": "当前登录人为非管理员且在当前学段榜单中有数据时，首行吸顶展示本人真实名次（如第 22 名不受前 20 截断影响），下方紧接展示第 1 名起榜单",
+      "examples": [
+        "普通坐席本人排名第 22 名：首行吸顶展示 NO.22 本人数据，下方仍正常展示 NO.1 至 NO.20",
+        "当前登录人为管理员或不在当前学段榜单中：不展示顶部本人置顶行"
+      ],
+      "prd": {
+        "section": "7.1.5 【新增】顶部置顶当前登录人排名",
+        "blockId": "doxcnuiqyulmMbiiQ382qmW2n0d"
+      }
+    },
+    {
+      "id": "chg-6",
       "page": "企微转化统计",
       "pageKey": "wecomConversion",
       "module": "转化金额口径",
@@ -814,6 +881,10 @@ window.DIFF_HOOKS = {
     } else {
       switchPage("rankPerson");
       switchRankTopTab("wecom", document.getElementById("tabWecom"));
+      if (change.id === "chg-5" && state.demo === "empty") {
+        state.demo = "normal";
+        renderRankTable();
+      }
     }
   },
   setDemoState: function (id) {
