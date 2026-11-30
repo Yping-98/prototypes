@@ -293,7 +293,7 @@ tfoot tr.sum td { bottom: 38px; } tfoot tr.avg td { bottom: 0; }
         <div class="legend">
           <span class="down">↓</span> 代表低于统计的平均值 &nbsp;
           <span class="up">↑</span> 代表高于统计的平均值
-          <span class="note-tag">转化金额按原始订单金额统计（不扣减退款）</span>
+          <span class="note-tag">转化金额口径：部分退款不扣减，全额退款扣减</span>
         </div>
 
         <div class="table-wrap">
@@ -332,7 +332,7 @@ var CURRENT_USER = "董玉杰";
 var WORKER_STATS = [
   { worker: "周智康01", group: "*筑梦队-周智康", microGroup: "18-周智康", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 420, convCount: 16, baseAmount: 52752.00, source: "wecom_non_ai", levels: ["A", "B"], refundNote: "含部分退款4152元，不扣减" },
   { worker: "陈霖", group: "*胜天半子队-廖琪", microGroup: "16-廖琪", team: "第一军团", stage: "junior", stageName: "电销团队初中部", receive: 581, convCount: 12, baseAmount: 44976.00, source: "ai_robot", levels: ["A", "B", "NONE"], refundNote: "含部分退款1876元，不扣减" },
-  { worker: "曹芹", group: "*小学四部-廖莹", microGroup: "4-廖莹", team: "星火军团", stage: "primary", stageName: "电销团队小学部", receive: 170, convCount: 6, baseAmount: 11200.00, source: "wecom_non_ai", levels: ["A", "NONE"], refundNote: "含全额退款1240元，不扣减" },
+  { worker: "曹芹", group: "*小学四部-廖莹", microGroup: "4-廖莹", team: "星火军团", stage: "primary", stageName: "电销团队小学部", receive: 170, convCount: 6, baseAmount: 11200.00, source: "wecom_non_ai", levels: ["A", "NONE"], refundNote: "部分退款不扣减；另有一笔998元全额退款已扣减" },
   { worker: "章奇林", group: "*梦之队-张宇航", microGroup: "6-张宇航", team: "无畏军团", stage: "junior", stageName: "电销团队初中部", receive: 540, convCount: 13, baseAmount: 32972.00, source: "ai_robot", levels: ["B", "C"], refundNote: "无退款" },
   { worker: "魏伟强", group: "*地表最强队-朱婷婷", microGroup: "7-朱婷婷", team: "无畏军团", stage: "senior", stageName: "电销团队高中部", receive: 593, convCount: 11, baseAmount: 35806.99, source: "wecom_non_ai", levels: ["A", "B"], refundNote: "含部分退款3000元，不扣减" },
   { worker: "陈佳明", group: "*扬帆起航队-李磊", microGroup: "9-李磊", team: "扬帆军团", stage: "primary", stageName: "电销团队小学部", receive: 450, convCount: 10, baseAmount: 26100.00, source: "ai_robot", levels: ["A", "B"], refundNote: "含部分退款1900元，不扣减" },
@@ -858,17 +858,17 @@ window.DIFF_CHANGESET = {
       "target": "#convAmountCol",
       "level": "field",
       "type": "logic",
-      "title": "企微转化统计「转化金额」取值不扣减退款",
-      "desc": "企微转化统计页面的「转化金额」改为取未扣减退款的原始订单金额，部分退款和全额退款均不再扣减；客单价、ARPU、汇总行及导出同步按该口径统计。",
-      "before": "转化金额取扣减退款后的实得金额，部分退款按扣减后金额计入，全额退款或扣减后不大于 298 元不计入",
-      "after": "转化金额取未扣减退款的原始订单金额，部分退款与全额退款均按原订单金额计入（原金额大于 298 元即满足金额门槛）",
+      "title": "企微转化统计「转化金额」部分退款不扣减、全额退款扣减",
+      "desc": "企微转化统计页面的「转化金额」调整为：部分退款订单取未扣减退款前的原始订单金额（不再扣减部分退款），全额退款订单仍维持扣减（不计入转化金额）；客单价、ARPU、汇总行及导出同步按该口径统计。",
+      "before": "转化金额取扣减退款后的实得金额，部分退款按扣减后金额计入，全额退款或部分退款后不大于 298 元不计入",
+      "after": "部分退款不扣减：未全额退款的已支付订单取原始订单金额计入（原金额大于 298 元即满足门槛）；全额退款扣减：全额退款订单仍不计入转化金额与转化线索量",
       "examples": [
         "订单原金额 1200 元后部分退款 300 元：改前计 900.00 元，改后计 1200.00 元",
-        "订单原金额 998 元后全额退款 998 元：改前计 0.00 元且不计入转化，改后计 998.00 元"
+        "订单原金额 998 元后全额退款 998 元：改前与改后均扣减，不计入转化金额（计 0.00 元）"
       ],
       "prd": {
-        "section": "7.2.1 【修改】转化金额取值不扣减退款",
-        "blockId": "doxcniv0QHcSnIAOPU3jPNtIJPc"
+        "section": "7.2.1 【修改】转化金额部分退款不扣减、全额退款扣减",
+        "blockId": "doxcnqwnyRL88VBEf7blddYFtEh"
       }
     }
   ]
