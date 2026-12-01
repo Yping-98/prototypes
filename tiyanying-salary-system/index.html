@@ -414,7 +414,7 @@ const state = {
   salaryTab: 'salary',
   settingTab: 'baseSalary',
   sal: { org: '', worker: '', ym: CUR_YM, searchedYm: CUR_YM, sort: { f: '', d: 0 }, list: [] },
-  ext: { phone: '', orderNo: '', payYm: '', attrYm: '', worker: '', page: 1, selected: new Set() },
+  ext: { phone: '', orderNo: '', payYm: '', attrDate: '', worker: '', page: 1, selected: new Set() },
   att: { ym: PREV_YM, org: '', worker: '', min: '', max: '', list: [], searchedYm: PREV_YM, selected: new Set(), overrides: {} },
   holidays: ['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05', '2026-10-06', '2026-10-07', '2027-01-01'],
   cust: { org: '', worker: '', ym: '', page: 1, selected: new Set() },
@@ -482,7 +482,7 @@ const EXT_LIST = (() => {
     arr.push({
       id: EXT_ID++, phone: '1' + ['38', '59', '77', '86', '35'][Math.floor(r() * 5)] + String(Math.floor(r() * 1e8)).padStart(8, '0'),
       orderNo: 'TY' + pm.replace('-', '') + String(Math.floor(r() * 1e6)).padStart(6, '0'),
-      payYm: pm, attrYm: pm, amount: [199, 399, 699, 1299, 2599, 3999][Math.floor(r() * 6)],
+      payYm: pm, attrDate: pm + '-' + String(1 + (EXT_ID * 7) % (pm === CUR_YM ? NOW.getDate() : 28)).padStart(2, '0'), amount: [199, 399, 699, 1299, 2599, 3999][Math.floor(r() * 6)],
       workerId: a.id, updatedBy: '运营-' + updater.name, updatedAt: new Date(+pm.slice(0, 4), +pm.slice(5) - 1, 1 + Math.floor(r() * (pm === CUR_YM ? NOW.getDate() - 1 : 27)), 10 + Math.floor(r() * 8), Math.floor(r() * 60), Math.floor(r() * 60))
     });
   }
@@ -600,7 +600,7 @@ function gmvOf(a, ym) {
   return Math.round((22000 + rng(a.id + ym)() * 115000) * partial / 100) * 100;
 }
 function refundOf(a, ym) { const r = rng('refund' + a.id + ym); return r() < .45 ? Math.round(r() * 6000 / 100) * 100 : 0; }
-function dsOf(a, ym) { return EXT_LIST.filter(x => x.workerId === a.id && x.attrYm === ym).reduce((s, x) => s + x.amount, 0); }
+function dsOf(a, ym) { return EXT_LIST.filter(x => x.workerId === a.id && x.attrDate.slice(0, 7) === ym).reduce((s, x) => s + x.amount, 0); }
 function perfOf(a, ym) { return gmvOf(a, ym) - refundOf(a, ym) + dsOf(a, ym); }
 function targetOf(a, ym) { goalInit(ym); return state.goal.saved[ym].members[a.id] || 0; }
 function prevYmOf(ym) { const [y, m] = ym.split('-').map(Number); return ymOf(new Date(y, m - 2, 1)); }
@@ -728,6 +728,9 @@ function agentSelect(id, v, ph = '请选择坐席', w = 180) {
 }
 function monthInput(id, v, ph = '选择月份', opt = {}) {
   return `<input type="${v ? 'month' : 'text'}" class="el-input" id="${id}" value="${v || ''}" ${opt.max ? `max="${opt.max}"` : ''} placeholder="${ph}" style="width:${opt.w || 180}px" onfocus="this.type='month'" onblur="if(!this.value)this.type='text'">`;
+}
+function dateInput(id, v, ph = '选择日期', opt = {}) {
+  return `<input type="${v ? 'date' : 'text'}" class="el-input" id="${id}" value="${v || ''}" ${opt.max ? `max="${opt.max}"` : ''} placeholder="${ph}" style="width:${opt.w || 180}px" onfocus="this.type='date'" onblur="if(!this.value)this.type='text'">`;
 }
 function opSelect(id, v, w = 120, list = OPS) {
   return `<select class="el-input" id="${id}" style="width:${w}px"><option value="">请选择</option>${list.map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -981,10 +984,10 @@ function openCommDetail(type, id) {
 /* --- 双算业绩 Tab --- */
 function extFiltered() {
   const e = state.ext;
-  return EXT_LIST.filter(x => (!e.phone || x.phone === e.phone) && (!e.orderNo || x.orderNo === e.orderNo) && (!e.payYm || x.payYm === e.payYm) && (!e.attrYm || x.attrYm === e.attrYm) && (!e.worker || String(x.workerId) === e.worker));
+  return EXT_LIST.filter(x => (!e.phone || x.phone === e.phone) && (!e.orderNo || x.orderNo === e.orderNo) && (!e.payYm || x.payYm === e.payYm) && (!e.attrDate || x.attrDate === e.attrDate) && (!e.worker || String(x.workerId) === e.worker));
 }
 function searchExt() {
-  Object.assign(state.ext, { phone: val('extPhone'), orderNo: val('extOrder'), payYm: val('extPay'), attrYm: val('extAttr'), worker: val('extWorker'), page: 1 });
+  Object.assign(state.ext, { phone: val('extPhone'), orderNo: val('extOrder'), payYm: val('extPay'), attrDate: val('extAttr'), worker: val('extWorker'), page: 1 });
   render();
 }
 function extPage(p) { state.ext.page = p; render(); }
@@ -1002,20 +1005,20 @@ function renderExternalTab() {
     { title: '用户手机号', minWidth: 140, render: r => `${r.phone}<span class="copy-ic" onclick="copyText('${r.phone}')">⧉</span>` },
     { title: '订单编号', minWidth: 150, render: r => r.orderNo || '-' },
     { title: '支付月份', minWidth: 100, render: r => r.payYm.replace('-', '') },
-    { title: '薪资归属月份', minWidth: 110, render: r => r.attrYm.replace('-', '') },
+    { title: '薪酬核算日期', minWidth: 110, render: r => r.attrDate },
     { title: '订单金额', minWidth: 100, render: r => money(r.amount) },
     { title: '归属坐席', minWidth: 100, render: r => AGENT_MAP[r.workerId].name },
     { title: '所属小组', minWidth: 110, render: r => groupName(AGENT_MAP[r.workerId]) },
     { title: '更新人', minWidth: 110, field: 'updatedBy' },
     { title: '更新时间', minWidth: 160, render: r => fmtDT(r.updatedAt) },
-    { title: '操作', width: 130, fixed: 'right', render: r => { const lk = isLocked(r.attrYm); return `<button class="link" ${lk ? 'disabled' : ''} onclick="openExtForm(${r.id})">编辑</button><button class="link" ${lk ? 'disabled' : ''} onclick="delExt(${r.id})">删除</button>`; } }
+    { title: '操作', width: 130, fixed: 'right', render: r => { const lk = isLocked(r.attrDate.slice(0, 7)); return `<button class="link" ${lk ? 'disabled' : ''} onclick="openExtForm(${r.id})">编辑</button><button class="link" ${lk ? 'disabled' : ''} onclick="delExt(${r.id})">删除</button>`; } }
   ];
   return `
     <div class="form-inline" id="tgtDs">
       <div class="form-item"><input class="el-input" id="extPhone" placeholder="请输入手机号" value="${e.phone}" onkeyup="event.key==='Enter'&&searchExt()"></div>
       <div class="form-item"><input class="el-input" id="extOrder" placeholder="请输入订单编号" value="${e.orderNo}" onkeyup="event.key==='Enter'&&searchExt()"></div>
       <div class="form-item">${monthInput('extPay', e.payYm, '请选择支付月份')}</div>
-      <div class="form-item">${monthInput('extAttr', e.attrYm, '请选择薪资归属月份')}</div>
+      <div class="form-item">${dateInput('extAttr', e.attrDate, '请选择薪酬核算日期')}</div>
       <div class="form-item">${agentSelect('extWorker', e.worker)}</div>
       <div class="form-item"><button class="btn btn-primary" onclick="searchExt()">🔍 搜索</button></div>
     </div>
@@ -1036,35 +1039,36 @@ function delExt(id) {
 function batchDelExt() {
   const ids = [...state.ext.selected].filter(id => EXT_LIST.some(x => x.id === id));
   if (!ids.length) { toast('您未选择任何数据', 'warning'); return; }
-  if (ids.some(id => isLocked(EXT_LIST.find(x => x.id === id).attrYm))) { toast('存在已生成薪酬的月份数据，不可删除', 'warning'); return; }
+  if (ids.some(id => isLocked(EXT_LIST.find(x => x.id === id).attrDate.slice(0, 7)))) { toast('存在已生成薪酬的月份数据，不可删除', 'warning'); return; }
   confirmBox(`确定要删除选中的 ${ids.length} 条数据吗？`, () => {
     ids.forEach(id => EXT_LIST.splice(EXT_LIST.findIndex(x => x.id === id), 1));
     state.ext.selected.clear(); toast('删除成功'); render();
   }, '批量删除确认');
 }
 function openExtForm(id) {
-  const r = id ? EXT_LIST.find(x => x.id === id) : { phone: '', orderNo: '', payYm: '', attrYm: '', amount: '', workerId: '' };
+  const r = id ? EXT_LIST.find(x => x.id === id) : { phone: '', orderNo: '', payYm: '', attrDate: '', amount: '', workerId: '' };
   openDialog({
     key: 'extForm', title: id ? '编辑' : '新增', width: 520,
     body: () => `
       <div class="f-row"><div class="f-label req">用户手机号</div><div class="f-ctrl"><input class="el-input full" id="ef_phone" placeholder="请输入用户手机号" value="${r.phone}"></div></div>
       <div class="f-row"><div class="f-label">订单编号</div><div class="f-ctrl"><input class="el-input full" id="ef_order" placeholder="请输入订单编号（选填）" value="${r.orderNo}"></div></div>
       <div class="f-row"><div class="f-label req">支付月份</div><div class="f-ctrl">${monthInput('ef_pay', r.payYm, '请选择支付月份', { w: 340, max: CUR_YM })}</div></div>
-      <div class="f-row"><div class="f-label req">薪资归属月份</div><div class="f-ctrl">${monthInput('ef_attr', r.attrYm, '请选择薪资归属月份', { w: 340, max: CUR_YM })}</div></div>
+      <div class="f-row"><div class="f-label req">薪酬核算日期</div><div class="f-ctrl">${dateInput('ef_attr', r.attrDate, '请选择薪酬核算日期', { w: 340, max: fmtD(NOW) })}</div></div>
       <div class="f-row"><div class="f-label req">订单金额</div><div class="f-ctrl"><input type="number" class="el-input full" id="ef_amount" placeholder="请输入订单金额" value="${r.amount}"></div></div>
       <div class="f-row"><div class="f-label req">归属坐席</div><div class="f-ctrl">${agentSelect('ef_worker', r.workerId, '请选择归属坐席', 340)}</div></div>`,
     footer: () => `<button class="btn" onclick="closeDialog('extForm')">取消</button><button class="btn btn-primary" onclick="saveExt(${id || 0})">确定</button>`
   });
 }
 function saveExt(id) {
-  const f = { phone: val('ef_phone'), orderNo: val('ef_order'), payYm: val('ef_pay'), attrYm: val('ef_attr'), amount: val('ef_amount'), workerId: val('ef_worker') };
+  const f = { phone: val('ef_phone'), orderNo: val('ef_order'), payYm: val('ef_pay'), attrDate: val('ef_attr'), amount: val('ef_amount'), workerId: val('ef_worker') };
   const miss = Object.entries(f).find(([k, v]) => k !== 'orderNo' && !v);
   if (miss) { toast('请完善必填项', 'warning'); return; }
   if (!/^1\d{10}$/.test(f.phone)) { toast('请输入正确的手机号', 'warning'); return; }
   if (f.orderNo && EXT_LIST.some(x => x.orderNo === f.orderNo && x.id !== id)) { toast('该订单编号已录入，不可重复添加', 'warning'); return; }
-  if (f.payYm > CUR_YM || f.attrYm > CUR_YM) { toast('支付月份、薪资归属月份不能晚于当前月份', 'warning'); return; }
+  if (f.payYm > CUR_YM) { toast('支付月份不能晚于当前月份', 'warning'); return; }
+  if (f.attrDate > fmtD(NOW)) { toast('薪酬核算日期不能晚于今天', 'warning'); return; }
   if (!/^\d+(\.\d{1,2})?$/.test(f.amount) || Number(f.amount) <= 0) { toast('订单金额需大于 0，最多两位小数', 'warning'); return; }
-  if (isLocked(f.attrYm)) { toast('该薪资归属月份薪酬已生成，不可新增/编辑', 'warning'); return; }
+  if (isLocked(f.attrDate.slice(0, 7))) { toast('该薪酬核算日期所在月份薪酬已生成，不可新增/编辑', 'warning'); return; }
   const data = { ...f, amount: Number(f.amount), workerId: Number(f.workerId), updatedBy: '管理员', updatedAt: new Date(NOW) };
   if (id) Object.assign(EXT_LIST.find(x => x.id === id), data);
   else EXT_LIST.unshift({ id: EXT_ID++, ...data });
@@ -1094,7 +1098,7 @@ function doUpload(kind) {
     const r = rng('up' + EXT_ID);
     for (let i = 0; i < 3; i++) {
       const a = AGENTS[Math.floor(r() * AGENTS.length)];
-      EXT_LIST.unshift({ id: EXT_ID++, phone: '13' + String(Math.floor(r() * 1e9)).padStart(9, '0'), orderNo: 'TY202611' + String(Math.floor(r() * 1e6)).padStart(6, '0'), payYm: CUR_YM, attrYm: CUR_YM, amount: [399, 699, 1299][i], workerId: a.id, updatedBy: '管理员', updatedAt: new Date(NOW) });
+      EXT_LIST.unshift({ id: EXT_ID++, phone: '13' + String(Math.floor(r() * 1e9)).padStart(9, '0'), orderNo: 'TY202611' + String(Math.floor(r() * 1e6)).padStart(6, '0'), payYm: CUR_YM, attrDate: fmtD(NOW), amount: [399, 699, 1299][i], workerId: a.id, updatedBy: '管理员', updatedAt: new Date(NOW) });
     }
   } else {
     CUST_LIST.unshift({ id: CUST_ID++, name: '批量导入-质检奖励', type: 2, amount: 100, category: 2, description: '批量导入示例', targets: [11, 12], workers: [], ym: CUR_YM, updaterName: '管理员', updatedAt: new Date(NOW) });
@@ -2512,7 +2516,7 @@ window.DIFF_CHANGESET = {
       "level": "module",
       "type": "new",
       "title": "新增双算业绩录入",
-      "desc": "支持新增、批量上传、编辑、删除双算业绩订单，按薪资归属月份计入坐席当月GMV；已生成薪酬的月份不可编辑或删除。",
+      "desc": "支持新增、批量上传、编辑、删除双算业绩订单，按薪酬核算日期（年月日）所在月份计入坐席当月GMV；已生成薪酬的月份不可编辑或删除。",
       "before": "无此功能",
       "after": "双算业绩线上录入并参与薪酬计算",
       "prd": {
