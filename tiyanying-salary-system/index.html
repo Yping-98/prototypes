@@ -2199,14 +2199,15 @@ function savePlan() {
 
 /* ==================== 坐席管理 → 架构管理 ==================== */
 const POSTS = ['销售', '主管', '团长', '其他'];
+const ORG_GRADES = ['小学', '初中', '高中'];
 AGENTS.forEach(a => Object.assign(a, {
   post: '销售', email: `seat${a.id}@guanghe.tv`, phone: '+86' + (15500000000 + (a.id * 7919) % 99999999), qw: 'Seat' + a.id, roles: [],
   leaveManual: false, createdAt: new Date(a.joinAt.getTime() + 30 * 3600000), updatedAt: new Date(a.joinAt.getTime() + 30 * 3600000)
 }));
 const ORG_EXTRA = [
-  { id: 9001, name: '周敏', empNo: 'YC20001', groupId: 11, post: '主管', roles: ['主管'], joinAt: new Date(2023, 5, 1, 9), leaveAt: null },
-  { id: 9002, name: '刘洋', empNo: 'YC20002', groupId: 21, post: '团长', roles: ['团长', '主管'], joinAt: new Date(2022, 2, 7, 9), leaveAt: null },
-  { id: 9003, name: '王琳', empNo: 'YC20003', groupId: 22, post: '其他', roles: [], joinAt: new Date(2025, 7, 18, 9), leaveAt: null }
+  { id: 9001, name: '周敏', empNo: 'YC20001', groupId: 11, post: '主管', roles: ['主管'], grade: '初中', joinAt: new Date(2023, 5, 1, 9), leaveAt: null },
+  { id: 9002, name: '刘洋', empNo: 'YC20002', groupId: 21, post: '团长', roles: ['团长', '主管'], grade: '小学', joinAt: new Date(2022, 2, 7, 9), leaveAt: null },
+  { id: 9003, name: '王琳', empNo: 'YC20003', groupId: 22, post: '其他', roles: [], grade: '高中', joinAt: new Date(2025, 7, 18, 9), leaveAt: null }
 ].map(x => ({ ...x, email: `staff${x.id}@guanghe.tv`, phone: '+86' + (18600000000 + x.id), qw: 'Staff' + x.id, leaveManual: false, createdAt: new Date(x.joinAt.getTime() + 30 * 3600000), updatedAt: new Date(x.joinAt.getTime() + 30 * 3600000) }));
 const orgMembers = () => [...AGENTS, ...ORG_EXTRA];
 state.org = { node: '', name: '', leave: '0', page: 1 };
@@ -2235,6 +2236,7 @@ function renderOrg() {
     { title: 'qwuserid', minWidth: 90, field: 'qw' },
     { title: '职级', minWidth: 110, render: m => m.roles.length ? m.roles.join('/') + '/组员' : '组员' },
     { title: '<span id="tgtOrgPostCol">岗位</span>', minWidth: 70, render: m => m.post },
+    { title: '<span id="tgtOrgGradeCol">学段</span>', minWidth: 70, render: m => m.grade || '-' },
     { title: '入职时间', minWidth: 100, render: m => dOnly(m.joinAt) },
     { title: '操作离职时间', minWidth: 100, render: () => '-' },
     { title: '<span id="tgtOrgLeaveCol">飞书离职时间</span>', minWidth: 160, render: m => m.leaveAt ? fmtDT(m.leaveAt) : '-' },
@@ -2245,7 +2247,7 @@ function renderOrg() {
   return `<div class="page"><div class="card">
     <div style="text-align:right;margin-bottom:12px">
       <button class="btn btn-primary" onclick="toast('原型不演示批量修改邮箱','info')">批量修改邮箱</button>
-      <button class="btn btn-primary" onclick="toast('原型不演示批量添加坐席','info')">批量添加坐席</button>
+      <button class="btn btn-primary" id="tgtOrgBatchAdd" onclick="openOrgBatchAdd()">批量添加坐席</button>
       <button class="btn btn-primary" id="tgtOrgImportBtn" onclick="openOrgImport()">批量导入离职时间</button>
       <button class="btn btn-primary" onclick="openOrgMember()">单个添加坐席</button>
       <button class="btn btn-primary" onclick="toast('原型不演示编辑架构','info')">编辑架构</button>
@@ -2267,7 +2269,7 @@ function renderOrg() {
 let OM = null;
 function openOrgMember(id) {
   const m = id ? orgMembers().find(x => x.id === id) : null;
-  OM = { id: id || null, email: m ? m.email : '', groupId: m ? String(m.groupId) : '', roles: m ? [...m.roles] : [], post: m ? m.post : '', leave: m && m.leaveAt ? fmtD(m.leaveAt) : '', join: m ? m.joinAt : null };
+  OM = { id: id || null, email: m ? m.email : '', groupId: m ? String(m.groupId) : '', roles: m ? [...m.roles] : [], post: m ? m.post : '', grade: m ? m.grade || '' : '', leave: m && m.leaveAt ? fmtD(m.leaveAt) : '', join: m ? m.joinAt : null };
   openDialog({
     key: 'orgMember', title: id ? '编辑坐席' : '新增坐席', width: 560,
     body: () => `
@@ -2275,6 +2277,7 @@ function openOrgMember(id) {
       <div class="f-row"><div class="f-label req">组织架构</div><div class="f-ctrl"><select class="el-input full" onchange="OM.groupId=this.value"><option value="">请选择</option>${DEPTS.map(d => d.children.map(g => `<option value="${g.id}" ${OM.groupId === String(g.id) ? 'selected' : ''}>体验营 / ${d.name} / ${g.name}</option>`).join('')).join('')}</select></div></div>
       <div class="f-row"><div class="f-label">角色选择</div><div class="f-ctrl"><div class="check-grid">${['主管', '团长'].map(r => `<label><input type="checkbox" ${OM.roles.includes(r) ? 'checked' : ''} onchange="this.checked?OM.roles.push('${r}'):OM.roles.splice(OM.roles.indexOf('${r}'),1)">${r}</label>`).join('')}</div></div></div>
       <div class="f-row" id="tgtOrgPost"><div class="f-label req">岗位</div><div class="f-ctrl"><select class="el-input full" onchange="OM.post=this.value"><option value="">请选择岗位</option>${POSTS.map(p => `<option ${OM.post === p ? 'selected' : ''}>${p}</option>`).join('')}</select><div class="f-hint">销售薪酬核算只统计岗位为「销售」的人员</div></div></div>
+      <div class="f-row" id="tgtOrgGrade"><div class="f-label req">学段</div><div class="f-ctrl"><select class="el-input full" onchange="OM.grade=this.value"><option value="">请选择学段</option>${ORG_GRADES.map(g => `<option ${OM.grade === g ? 'selected' : ''}>${g}</option>`).join('')}</select></div></div>
       ${OM.id ? `<div class="f-row" id="tgtOrgLeave"><div class="f-label">飞书离职时间</div><div class="f-ctrl"><input type="date" class="el-input" style="width:220px" value="${OM.leave}" onchange="OM.leave=this.value"><div class="f-hint">默认同步飞书离职结果，可修改，按所选日期当天 23:59:59 计算；手动修改后，飞书同步不再覆盖</div></div></div>` : ''}`,
     footer: () => `<button class="btn" onclick="closeDialog('orgMember')">取消</button><button class="btn btn-primary" onclick="saveOrgMember()">提交</button>`
   });
@@ -2284,6 +2287,7 @@ function saveOrgMember() {
   if (!/^[\w.-]+@[\w.-]+\.\w+$/.test(OM.email)) { toast('请输入正确的邮箱地址', 'warning'); return; }
   if (!OM.groupId) { toast('请选择组织架构', 'warning'); return; }
   if (!OM.post) { toast('请选择岗位', 'warning'); return; }
+  if (!OM.grade) { toast('请选择学段', 'warning'); return; }
   if (orgMembers().some(x => x.email === OM.email && x.id !== OM.id)) { toast('该坐席邮箱已在组织架构中', 'warning'); return; }
   if (OM.leave && OM.join && OM.leave < fmtD(OM.join)) { toast('离职时间不能早于入职时间', 'warning'); return; }
   const now = clock();
@@ -2291,11 +2295,40 @@ function saveOrgMember() {
     const m = orgMembers().find(x => x.id === OM.id);
     const [y, mo, d] = OM.leave ? OM.leave.split('-').map(Number) : [];
     const leaveManual = m.leaveManual || OM.leave !== (m.leaveAt ? fmtD(m.leaveAt) : '');
-    Object.assign(m, { email: OM.email, groupId: Number(OM.groupId), roles: [...OM.roles], post: OM.post, leaveAt: OM.leave ? new Date(y, mo - 1, d, 23, 59, 59) : null, leaveManual, updatedAt: now });
+    Object.assign(m, { email: OM.email, groupId: Number(OM.groupId), roles: [...OM.roles], post: OM.post, grade: OM.grade, leaveAt: OM.leave ? new Date(y, mo - 1, d, 23, 59, 59) : null, leaveManual, updatedAt: now });
   } else {
-    ORG_EXTRA.push({ id: 9100 + ORG_EXTRA.length, name: OM.email.split('@')[0], empNo: 'YC2' + String(9000 + ORG_EXTRA.length), groupId: Number(OM.groupId), post: OM.post, roles: [...OM.roles], email: OM.email, phone: '-', qw: '-', joinAt: now, leaveAt: null, leaveManual: false, createdAt: now, updatedAt: now });
+    ORG_EXTRA.push({ id: 9100 + ORG_EXTRA.length, name: OM.email.split('@')[0], empNo: 'YC2' + String(9000 + ORG_EXTRA.length), groupId: Number(OM.groupId), post: OM.post, grade: OM.grade, roles: [...OM.roles], email: OM.email, phone: '-', qw: '-', joinAt: now, leaveAt: null, leaveManual: false, createdAt: now, updatedAt: now });
   }
   closeDialog('orgMember'); searchSalary(false); toast('操作成功'); render();
+}
+let ORG_BATCH = null;
+function openOrgBatchAdd() {
+  ORG_BATCH = { name: '' };
+  openDialog({
+    key: 'orgBatchAdd', title: '导入成员', width: 640,
+    body: () => `
+      <div class="f-row"><div class="f-label req">导入坐席</div><div class="f-ctrl">
+        <button class="btn btn-primary" onclick="document.getElementById('orgBatchFile').click()">上传导入文件</button>
+        <button class="link" onclick="toast('模版下载中（原型演示）')">下载导入模版</button>
+        <input type="file" id="orgBatchFile" accept=".xls,.xlsx" style="display:none" onchange="ORG_BATCH.name=this.files[0]?this.files[0].name:'';refreshDialog('orgBatchAdd')">
+        ${ORG_BATCH.name ? `<div class="f-hint" style="color:#409eff">${ORG_BATCH.name}</div>` : ''}
+        <div class="f-hint" id="tgtOrgBatchGrade">导入模版新增「学段」列，必填，取值为小学 / 初中 / 高中</div>
+      </div></div>
+      <div class="f-row"><div class="f-label">导入说明</div><div class="f-ctrl" style="line-height:1.7;display:block">
+        以下情况无法导入成功：<br>1、坐席邮箱已经在组织架构中<br>2、坐席邮箱不在飞书架构里<br>3、学段为空或不是小学 / 初中 / 高中
+      </div></div>`,
+    footer: () => `<button class="btn" onclick="closeDialog('orgBatchAdd')">取消</button><button class="btn btn-primary" onclick="submitOrgBatchAdd()">提交</button>`
+  });
+}
+function submitOrgBatchAdd() {
+  if (!ORG_BATCH.name) { toast('请上传文件', 'warning'); return; }
+  closeDialog('orgBatchAdd');
+  ORG_IMPORT = { failCsv: '\ufeff坐席邮箱,学段,失败原因\r\nnew_seat03@guanghe.tv,,学段为空或不是小学 / 初中 / 高中\r\n' };
+  openDialog({
+    key: 'orgImportResult', title: '导入结果', width: 520,
+    body: () => `<div style="text-align:center;padding:24px 0">2条导入成功，1条导入失败<div class="f-hint" style="margin-top:8px">原型为模拟结果</div></div>`,
+    footer: () => `<button class="btn btn-primary" onclick="downloadOrgFail()">下载导入失败信息</button>`
+  });
 }
 let ORG_IMPORT = null;
 function openOrgImport() {
@@ -2973,6 +3006,28 @@ window.DIFF_CHANGESET = {
       "after": "支持批量维护飞书离职时间",
       "examples": [
         "邮箱不在组织架构中、离职时间为空或格式错误、早于入职时间：导入失败"
+      ],
+      "prd": {
+        "section": "7.2.9 架构管理",
+        "blockId": "doxcnCi04eYx6NFV5QTFS8Rxbfe"
+      }
+    },
+    {
+      "id": "chg-29",
+      "page": "架构管理",
+      "module": "学段",
+      "target": "#tgtOrgGradeCol",
+      "view": {
+        "page": "orgManage"
+      },
+      "level": "field",
+      "type": "new",
+      "title": "新增「学段」字段",
+      "desc": "「坐席管理 → 架构管理」列表在岗位后新增「学段」，枚举值：小学、初中、高中；新增坐席、批量添加坐席时必选（批量添加在导入模版中新增「学段」列），编辑坐席时可修改。",
+      "before": "无此字段",
+      "after": "学段可在新增、批量添加、编辑时维护",
+      "examples": [
+        "批量添加坐席：学段为空或不是小学 / 初中 / 高中的行导入失败"
       ],
       "prd": {
         "section": "7.2.9 架构管理",
