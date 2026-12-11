@@ -677,6 +677,10 @@
       <main class="page-body">
         <!-- 视图1：合并后的配置页面（内分 全局设置 / 个人设置 两个 Tab） -->
         <section class="card" id="viewConfigPage">
+          <div style="margin-bottom:12px;">
+            <span class="priority-tip">限制优先级：个人设置 &gt; 全局设置（个人留空则沿用全局）</span>
+          </div>
+
           <div class="inner-tabs" id="configInnerTabs">
             <button type="button" class="inner-tab-btn active" id="innerTabGlobalBtn" data-subtab="global">全局设置</button>
             <button type="button" class="inner-tab-btn" id="innerTabPersonalBtn" data-subtab="personal">个人设置</button>
@@ -687,7 +691,6 @@
             <div class="global-box" id="globalQuotaBox">
               <div class="global-head">
                 <span class="global-title">全局默认上限设置</span>
-                <span class="priority-tip">限制优先级：个人设置 &gt; 全局设置（个人留空则沿用全局）</span>
               </div>
               <div class="global-form-list">
                 <div class="global-field">
