@@ -802,25 +802,27 @@
       id: "g-1",
       name: "体验一团 - 一组",
       members: [
-        { id: "m-1", name: "张睿", claimLimit: "100", entryLimit: "15", usedClaim: 20, usedEntry: 4 },
-        { id: "m-2", name: "周义柠", claimLimit: "250", entryLimit: "", usedClaim: 40, usedEntry: 6 },
-        { id: "m-3", name: "杨晓慧", claimLimit: "", entryLimit: "", usedClaim: 10, usedEntry: 2 }
+        { id: "m-1", name: "张睿", leaveTime: "", claimLimit: "100", entryLimit: "15", usedClaim: 20, usedEntry: 4 },
+        { id: "m-2", name: "周义柠", leaveTime: "", claimLimit: "250", entryLimit: "", usedClaim: 40, usedEntry: 6 },
+        { id: "m-3", name: "杨晓慧", leaveTime: "", claimLimit: "", entryLimit: "", usedClaim: 10, usedEntry: 2 },
+        { id: "m-8", name: "王杰", leaveTime: "2026-11-18", claimLimit: "50", entryLimit: "10", usedClaim: 0, usedEntry: 0 }
       ]
     },
     {
       id: "g-2",
       name: "体验一团 - 二组",
       members: [
-        { id: "m-4", name: "盛红兵", claimLimit: "", entryLimit: "12", usedClaim: 30, usedEntry: 5 },
-        { id: "m-5", name: "朱巧会", claimLimit: "0", entryLimit: "0", usedClaim: 0, usedEntry: 0 }
+        { id: "m-4", name: "盛红兵", leaveTime: "", claimLimit: "", entryLimit: "12", usedClaim: 30, usedEntry: 5 },
+        { id: "m-5", name: "朱巧会", leaveTime: "", claimLimit: "0", entryLimit: "0", usedClaim: 0, usedEntry: 0 },
+        { id: "m-9", name: "刘文龙", leaveTime: "2026-12-01", claimLimit: "", entryLimit: "", usedClaim: 0, usedEntry: 0 }
       ]
     },
     {
       id: "g-3",
       name: "体验二团 - 一组",
       members: [
-        { id: "m-6", name: "罗宇环", claimLimit: "120", entryLimit: "", usedClaim: 20, usedEntry: 3 },
-        { id: "m-7", name: "阮长峰", claimLimit: "", entryLimit: "8", usedClaim: 10, usedEntry: 1 }
+        { id: "m-6", name: "罗宇环", leaveTime: "", claimLimit: "120", entryLimit: "", usedClaim: 20, usedEntry: 3 },
+        { id: "m-7", name: "阮长峰", leaveTime: "", claimLimit: "", entryLimit: "8", usedClaim: 10, usedEntry: 1 }
       ]
     }
   ];
@@ -876,11 +878,17 @@
     return { value: gVal, source: "global", label: "沿用全局: " + gVal };
   }
 
+  function isActiveMember(member) {
+    return !String(member && member.leaveTime ? member.leaveTime : "").trim();
+  }
+
   function allMembers() {
     var list = [];
     state.groups.forEach(function (g) {
       g.members.forEach(function (m) {
-        list.push({ groupName: g.name, member: m });
+        if (isActiveMember(m)) {
+          list.push({ groupName: g.name, member: m });
+        }
       });
     });
     return list;
@@ -926,7 +934,7 @@
     var gEntryText = isNonNegInt(state.global.entryLimit) ? state.global.entryLimit.trim() : "-";
 
     state.groups.forEach(function (g) {
-      var members = g.members;
+      var members = g.members.filter(isActiveMember);
 
       var isCollapsed = !!state.collapsed[g.id];
       html += '<div class="group-card">';
@@ -1134,7 +1142,7 @@
     });
     var firstErr = false;
     state.groups.forEach(function (g) {
-      g.members.forEach(function (m) {
+      g.members.filter(isActiveMember).forEach(function (m) {
         var cErr = validateOptionalInt(m.claimLimit);
         var eErr = validateOptionalInt(m.entryLimit);
         if (cErr) { state.errors[m.id + ":claim"] = cErr; firstErr = true; }
@@ -1266,7 +1274,7 @@
           "左侧「配置」菜单仅保留「公海线索人员与上限配置」入口，原两项菜单不再展示",
           "点击菜单进入统一页面，顶部页签同步展示「公海线索人员与上限配置」"
         ],
-        prd: { section: "7.2 【修改】功能", blockId: "doxcn8WTLgYbjRjaUbBysaAQKJb" }
+        prd: { section: "7.2 【修改】功能", blockId: "doxcnhIO4i3IAGI2izcryFQ9L0y" }
       },
       {
         id: "chg-2",
@@ -1284,7 +1292,7 @@
           "点击「全局设置」Tab：仅展示全局每日领取数量与全局每日录入数量表单及保存按钮",
           "点击「个人设置」Tab：展示体验营各组别及组内具体人员的每日领取、每日录入配置列表"
         ],
-        prd: { section: "7.1 【新增】功能", blockId: "doxcnubWSRWY3LGffyqKCL7Sipg" }
+        prd: { section: "7.1 【新增】功能", blockId: "doxcnrdVrUOTlvnLc3lB75Qlhxb" }
       },
       {
         id: "chg-3",
@@ -1303,7 +1311,7 @@
           "全局设置填写每日领取 200、每日录入 10 并保存：个人设置留空的人员自动沿用领取 200 / 录入 10",
           "全局设置任一项留空、填负数或小数时点击保存：高亮提示「请输入大于等于0的整数」并阻止保存"
         ],
-        prd: { section: "7.1 【新增】功能", blockId: "doxcnubWSRWY3LGffyqKCL7Sipg" }
+        prd: { section: "7.1 【新增】功能", blockId: "doxcnrdVrUOTlvnLc3lB75Qlhxb" }
       },
       {
         id: "chg-4",
@@ -1314,15 +1322,16 @@
         target: "#groupListContainer",
         level: "module",
         type: "new",
-        title: "个人设置Tab只展示体验营架构下的组别并按组展示人员",
-        desc: "在「个人设置」Tab 中取消「选择员工」弹窗及人名标签平铺展示，改为直接按【体验营】组织架构下的组别分区展示，每个组别下展示对应具体人员。",
-        before: "通过「选择员工」弹窗勾选人员后以蓝/红标签平铺展示，无法按组别查看，且残留已离职人员标签。",
-        after: "「个人设置」Tab 按【体验营】组织架构下的组别分块展示，不展示其他非体验营架构部门；每个组别下展示该组全部在职具体人员，若某组别下无在职人员则展示「该组暂无人员」。",
+        title: "个人设置Tab只展示体验营架构下的组别并按组展示在职人员",
+        desc: "在「个人设置」Tab 中取消「选择员工」弹窗及人名标签平铺展示，改为直接按【体验营】组织架构下的组别分区展示，且只展示在职员工（只要坐席列表中有离职时间的员工均不展示）。",
+        before: "通过「选择员工」弹窗勾选人员后以蓝/红标签平铺展示，无法按组别查看，且残留已离职人员红色标签。",
+        after: "「个人设置」Tab 仅展示【体验营】组织架构下的组别，过滤非体验营架构部门；每个组别下仅展示坐席列表中无离职时间（操作离职时间与飞书离职时间均为空）的在职人员，只要有离职时间即不展示；若某组别过滤后无在职人员则展示「该组暂无人员」。",
         examples: [
           "仅展示【体验营】架构下的「体验一团-一组」「体验一团-二组」「体验二团-一组」等组别，过滤非体验营架构",
-          "存在无人员组别时，该组卡片内显示「该组暂无人员」"
+          "坐席列表中存在离职时间（如操作离职时间或飞书离职时间非空）的员工自动剔除，页面不展示离职人员",
+          "某组别内员工全部离职或原本无人员时，该组卡片内显示「该组暂无人员」"
         ],
-        prd: { section: "7.1 【新增】功能", blockId: "doxcnubWSRWY3LGffyqKCL7Sipg" }
+        prd: { section: "7.1 【新增】功能", blockId: "doxcnrdVrUOTlvnLc3lB75Qlhxb" }
       },
       {
         id: "chg-5",
@@ -1342,7 +1351,7 @@
           "杨晓慧个人领取与录入留空：占位提示沿用全局，实际生效为全局 200 / 10",
           "朱巧会个人设置领取 0、录入 0：明确限制不可领取且不可手动录入，优先级高于全局设置"
         ],
-        prd: { section: "7.1 【新增】功能", blockId: "doxcnubWSRWY3LGffyqKCL7Sipg" }
+        prd: { section: "7.1 【新增】功能", blockId: "doxcnrdVrUOTlvnLc3lB75Qlhxb" }
       },
       {
         id: "chg-6",
@@ -1361,7 +1370,7 @@
           "全局领取 200、杨晓慧个人未设置且今日已领 10：沿用全局上限 200，允许继续领取",
           "全局领取 200、朱巧会个人设 0：按个人设置优先判定为 0，提示「每日领取上限为0，无法领取」"
         ],
-        prd: { section: "7.2 【修改】功能", blockId: "doxcn8WTLgYbjRjaUbBysaAQKJb" }
+        prd: { section: "7.2 【修改】功能", blockId: "doxcnhIO4i3IAGI2izcryFQ9L0y" }
       },
       {
         id: "chg-7",
@@ -1380,7 +1389,7 @@
           "全局录入 10、杨晓慧个人未设置且今日已录 10：沿用全局上限 10 并拦截提示「当日已经录入 10 条客户，已达上限，无法录入」",
           "全局录入 10、朱巧会个人设 0：按个人设置优先拦截并提示「该坐席每日录入上限为0，无法录入」"
         ],
-        prd: { section: "7.2 【修改】功能", blockId: "doxcn8WTLgYbjRjaUbBysaAQKJb" }
+        prd: { section: "7.2 【修改】功能", blockId: "doxcnhIO4i3IAGI2izcryFQ9L0y" }
       }
     ]
   };
