@@ -178,24 +178,54 @@
     line-height: 1.6;
   }
 
+  /* 页内 Tab 栏 */
+  .inner-tabs {
+    display: flex;
+    align-items: center;
+    border-bottom: 2px solid #e4e7ed;
+    margin-bottom: 18px;
+    gap: 4px;
+  }
+  .inner-tab-btn {
+    position: relative;
+    bottom: -2px;
+    height: 38px;
+    padding: 0 18px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: #606266;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .inner-tab-btn:hover {
+    color: #409eff;
+  }
+  .inner-tab-btn.active {
+    color: #409eff;
+    border-bottom-color: #409eff;
+    font-weight: 600;
+  }
+
   /* 全局设置区 */
   .global-box {
     border: 1px solid #d9ecff;
     background: #f5faff;
     border-radius: 6px;
-    padding: 14px 16px;
-    margin-bottom: 16px;
+    padding: 18px 20px;
   }
   .global-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
+    margin-bottom: 16px;
     gap: 10px;
     flex-wrap: wrap;
   }
   .global-title {
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 600;
     color: #303133;
   }
@@ -205,36 +235,44 @@
     background: #ecf5ff;
     border: 1px solid #c6e2ff;
     border-radius: 4px;
-    padding: 2px 8px;
+    padding: 3px 10px;
   }
-  .global-fields {
+  .global-form-list {
     display: flex;
-    align-items: flex-start;
-    gap: 28px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 16px;
   }
   .global-field {
     display: flex;
     align-items: flex-start;
-    gap: 8px;
+    gap: 10px;
   }
   .global-label {
-    line-height: 30px;
+    width: 190px;
+    text-align: right;
+    line-height: 32px;
     color: #606266;
     white-space: nowrap;
+    flex: none;
   }
   .global-label .req {
     color: #f56c6c;
     margin-right: 3px;
   }
 
-  /* 组别工具栏 */
+  /* 个人设置工具栏 */
   .toolbar-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 14px;
     gap: 12px;
+    flex-wrap: wrap;
+  }
+  .toolbar-tags {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     flex-wrap: wrap;
   }
   .arch-tag {
@@ -248,6 +286,16 @@
     padding: 4px 10px;
     font-size: 12px;
     font-weight: 500;
+  }
+  .global-summary-tag {
+    display: inline-flex;
+    align-items: center;
+    background: #f5f7fa;
+    color: #606266;
+    border: 1px solid #e4e7ed;
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 12px;
   }
   .search-input {
     height: 32px;
@@ -342,8 +390,8 @@
     gap: 3px;
   }
   .num-input {
-    width: 128px;
-    height: 30px;
+    width: 132px;
+    height: 32px;
     border: 1px solid #dcdfe6;
     border-radius: 4px;
     padding: 0 10px;
@@ -365,7 +413,7 @@
     display: inline-flex;
     align-items: center;
     height: 22px;
-    margin-top: 4px;
+    margin-top: 5px;
     padding: 0 7px;
     border-radius: 3px;
     font-size: 11px;
@@ -627,46 +675,63 @@
       </div>
 
       <main class="page-body">
-        <!-- 视图1：合并后的配置页面 -->
+        <!-- 视图1：合并后的配置页面（内分 全局设置 / 个人设置 两个 Tab） -->
         <section class="card" id="viewConfigPage">
           <div class="hint-banner">
             系统每天10点会给配置的销售发放10条公海客户，当分配给销售的10条客户都有通话记录时，再发下一个10条。
           </div>
 
-          <!-- 全局设置 -->
-          <div class="global-box" id="globalQuotaBox">
-            <div class="global-head">
-              <span class="global-title">全局设置</span>
-              <span class="priority-tip">限制优先级：个人设置 &gt; 全局设置（个人留空则沿用全局）</span>
+          <div class="inner-tabs" id="configInnerTabs">
+            <button type="button" class="inner-tab-btn active" id="innerTabGlobalBtn" data-subtab="global">全局设置</button>
+            <button type="button" class="inner-tab-btn" id="innerTabPersonalBtn" data-subtab="personal">个人设置</button>
+          </div>
+
+          <!-- Tab1：全局设置 -->
+          <div id="panelGlobalTab">
+            <div class="global-box" id="globalQuotaBox">
+              <div class="global-head">
+                <span class="global-title">全局默认上限设置</span>
+                <span class="priority-tip">限制优先级：个人设置 &gt; 全局设置（个人留空则沿用全局）</span>
+              </div>
+              <div class="global-form-list">
+                <div class="global-field">
+                  <label class="global-label"><span class="req">*</span>全局数据库每日领取数量：</label>
+                  <div class="num-input-wrap">
+                    <input class="num-input" id="globalClaimInput" value="200" placeholder=">=0整数">
+                    <span class="field-err" id="globalClaimErr" style="display:none;"></span>
+                  </div>
+                </div>
+                <div class="global-field">
+                  <label class="global-label"><span class="req">*</span>全局数据库每日录入数量：</label>
+                  <div class="num-input-wrap">
+                    <input class="num-input" id="globalEntryInput" value="10" placeholder=">=0整数">
+                    <span class="field-err" id="globalEntryErr" style="display:none;"></span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="global-fields">
-              <div class="global-field">
-                <label class="global-label"><span class="req">*</span>全局数据库每日领取数量：</label>
-                <div class="num-input-wrap">
-                  <input class="num-input" id="globalClaimInput" value="200" placeholder=">=0整数">
-                  <span class="field-err" id="globalClaimErr" style="display:none;"></span>
-                </div>
-              </div>
-              <div class="global-field">
-                <label class="global-label"><span class="req">*</span>全局数据库每日录入数量：</label>
-                <div class="num-input-wrap">
-                  <input class="num-input" id="globalEntryInput" value="10" placeholder=">=0整数">
-                  <span class="field-err" id="globalEntryErr" style="display:none;"></span>
-                </div>
-              </div>
+            <div class="footer-actions">
+              <button type="button" class="btn btn-primary" id="saveGlobalBtn">保存</button>
+              <span id="saveGlobalStatusText" style="font-size:12px;color:#909399;"></span>
             </div>
           </div>
 
-          <div class="toolbar-row">
-            <div class="arch-tag">当前组织架构范围：体验营（按组展示）</div>
-            <input type="text" class="search-input" id="memberSearchInput" placeholder="搜索组别或人员姓名">
-          </div>
+          <!-- Tab2：个人设置 -->
+          <div id="panelPersonalTab" style="display:none;">
+            <div class="toolbar-row">
+              <div class="toolbar-tags">
+                <div class="arch-tag">当前组织架构范围：体验营（按组展示）</div>
+                <div class="global-summary-tag" id="personalGlobalSummary">当前全局兜底：领取 200 / 录入 10（个人优先）</div>
+              </div>
+              <input type="text" class="search-input" id="memberSearchInput" placeholder="搜索组别或人员姓名">
+            </div>
 
-          <div class="group-list" id="groupListContainer"></div>
+            <div class="group-list" id="groupListContainer"></div>
 
-          <div class="footer-actions">
-            <button type="button" class="btn btn-primary" id="saveConfigBtn">保存</button>
-            <span id="saveStatusText" style="font-size:12px;color:#909399;"></span>
+            <div class="footer-actions">
+              <button type="button" class="btn btn-primary" id="savePersonalBtn">保存</button>
+              <span id="savePersonalStatusText" style="font-size:12px;color:#909399;"></span>
+            </div>
           </div>
         </section>
 
@@ -779,6 +844,7 @@
 
   var state = {
     activeView: "configPage",
+    activeSubTab: "global",
     search: "",
     collapsed: {},
     global: JSON.parse(JSON.stringify(INITIAL_GLOBAL)),
@@ -862,6 +928,11 @@
     entryInp.classList.toggle("error", !!eErr);
     entryErrEl.textContent = eErr;
     entryErrEl.style.display = eErr ? "block" : "none";
+
+    var gClaimText = isNonNegInt(state.global.claimLimit) ? state.global.claimLimit.trim() : "未配置";
+    var gEntryText = isNonNegInt(state.global.entryLimit) ? state.global.entryLimit.trim() : "未配置";
+    document.getElementById("personalGlobalSummary").textContent =
+      "当前全局兜底：领取 " + gClaimText + " / 录入 " + gEntryText + "（个人优先）";
   }
 
   function renderGroups() {
@@ -964,18 +1035,35 @@
     });
   }
 
-  function syncGlobalInput(inpId, errId, field, kind) {
+  function syncGlobalInput(inpId, field, kind) {
     var inp = document.getElementById(inpId);
     inp.oninput = function () {
       state.global[field] = inp.value;
       var err = validateRequiredInt(inp.value);
       if (err) state.errors["global:" + kind] = err;
       else delete state.errors["global:" + kind];
-      renderGroups();
+      renderGlobalInputs();
     };
   }
-  syncGlobalInput("globalClaimInput", "globalClaimErr", "claimLimit", "claim");
-  syncGlobalInput("globalEntryInput", "globalEntryErr", "entryLimit", "entry");
+  syncGlobalInput("globalClaimInput", "claimLimit", "claim");
+  syncGlobalInput("globalEntryInput", "entryLimit", "entry");
+
+  function switchSubTab(subTab) {
+    state.activeSubTab = subTab;
+    document.getElementById("innerTabGlobalBtn").classList.toggle("active", subTab === "global");
+    document.getElementById("innerTabPersonalBtn").classList.toggle("active", subTab === "personal");
+    document.getElementById("panelGlobalTab").style.display = subTab === "global" ? "" : "none";
+    document.getElementById("panelPersonalTab").style.display = subTab === "personal" ? "" : "none";
+    if (subTab === "personal") {
+      renderGroups();
+    } else {
+      renderGlobalInputs();
+    }
+    if (window.__diffRemeasure) window.__diffRemeasure();
+  }
+
+  document.getElementById("innerTabGlobalBtn").onclick = function () { switchSubTab("global"); };
+  document.getElementById("innerTabPersonalBtn").onclick = function () { switchSubTab("personal"); };
 
   function renderDatabaseView() {
     var members = allMembers();
@@ -1036,7 +1124,7 @@
     if (view === "databasePage") {
       renderDatabaseView();
     } else {
-      renderGroups();
+      switchSubTab(state.activeSubTab);
     }
     if (window.__diffRemeasure) window.__diffRemeasure();
   }
@@ -1052,14 +1140,28 @@
     if (window.__diffRemeasure) window.__diffRemeasure();
   };
 
-  document.getElementById("saveConfigBtn").onclick = function () {
-    state.errors = {};
-    var firstErr = false;
+  document.getElementById("saveGlobalBtn").onclick = function () {
+    delete state.errors["global:claim"];
+    delete state.errors["global:entry"];
     var gcErr = validateRequiredInt(state.global.claimLimit);
     var geErr = validateRequiredInt(state.global.entryLimit);
-    if (gcErr) { state.errors["global:claim"] = gcErr; firstErr = true; }
-    if (geErr) { state.errors["global:entry"] = geErr; firstErr = true; }
+    if (gcErr) state.errors["global:claim"] = gcErr;
+    if (geErr) state.errors["global:entry"] = geErr;
+    renderGlobalInputs();
+    if (window.__diffRemeasure) window.__diffRemeasure();
+    if (gcErr || geErr) {
+      showToast("全局设置存在未填写或非法的数量配置，请检查红色提示项", "error");
+      return;
+    }
+    document.getElementById("saveGlobalStatusText").textContent = "全局设置保存成功";
+    showToast("全局设置保存成功", "success");
+  };
 
+  document.getElementById("savePersonalBtn").onclick = function () {
+    Object.keys(state.errors).forEach(function (k) {
+      if (k.indexOf("global:") !== 0) delete state.errors[k];
+    });
+    var firstErr = false;
     state.groups.forEach(function (g) {
       g.members.forEach(function (m) {
         var cErr = validateOptionalInt(m.claimLimit);
@@ -1071,11 +1173,11 @@
     renderGroups();
     if (window.__diffRemeasure) window.__diffRemeasure();
     if (firstErr) {
-      showToast("存在未填写或非法的数量配置，请检查红色提示项", "error");
+      showToast("个人设置存在非法的数量配置，请检查红色提示项", "error");
       return;
     }
-    document.getElementById("saveStatusText").textContent = "最近保存成功";
-    showToast("保存成功", "success");
+    document.getElementById("savePersonalStatusText").textContent = "个人设置保存成功";
+    showToast("个人设置保存成功", "success");
   };
 
   document.getElementById("activeSalesSelect").onchange = function (e) {
@@ -1188,59 +1290,80 @@
         title: "合并配置菜单入口及页面",
         desc: "将体验营「配置」菜单下原有的「新销售每天可领取公海线索数」与「发放公海客户的销售人员配置」两个独立页面合并为「公海线索人员与上限配置」页面。",
         before: "左侧「配置」菜单存在「新销售每天可领取公海线索数」和「发放公海客户的销售人员配置」两个独立菜单与页面。",
-        after: "合并为单个菜单「公海线索人员与上限配置」及对应页面，原两个独立菜单入口下线；新老销售不再通过独立页面区分配置，统一按全局兜底加个人优先的方式配置。",
+        after: "合并为单个菜单「公海线索人员与上限配置」及对应页面，原两个独立菜单入口下线；新老销售不再通过独立页面区分配置，统一在页内按全局设置与个人设置配置。",
         examples: [
           "左侧「配置」菜单仅保留「公海线索人员与上限配置」入口，原两项菜单不再展示",
           "点击菜单进入统一页面，顶部页签同步展示「公海线索人员与上限配置」"
         ],
-        prd: { section: "7.2 【修改】功能", blockId: "doxcn3rckB3TOhySAMxLjYyPfgf" }
+        prd: { section: "7.2 【修改】功能", blockId: "doxcnT9tYKK0YEKF8kFMiL2DW5c" }
       },
       {
         id: "chg-2",
         page: "公海线索人员与上限配置",
         pageKey: "configPage",
-        module: "全局默认上限设置",
-        target: "#globalQuotaBox",
+        module: "全局与个人双Tab结构",
+        target: "#configInnerTabs",
         level: "module",
         type: "new",
-        title: "新增全局设置（每日领取上限与每日录入上限）",
-        desc: "在配置页顶部新增「全局设置」区块，统一配置全局「数据库每日领取上限」与「数据库每日录入上限」，作为未单独配置人员的默认兜底上限（个人设置优先级高于全局设置）。",
-        before: "原页面仅提供「每天每销售下发线索数上限」一个全局输入框，且新销售领取上限单独成页，缺少全局每日录入上限配置。",
-        after: "页面顶部新增「全局设置」区域，包含必填的「全局数据库每日领取数量」与「全局数据库每日录入数量」两个输入框，限制为大于等于 0 的整数；当人员未单独配置对应上限时自动沿用全局设置。",
+        title: "页面内划分为「全局设置」与「个人设置」两个Tab",
+        desc: "在「公海线索人员与上限配置」页面内提供「全局设置」与「个人设置」两个页内 Tab 切换展示，分别维护全局兜底上限与按组按人的个人上限。",
+        before: "原页面无 Tab 切换结构，全局下发上限与人员标签在同一表单内混排展示。",
+        after: "页面主体顶部展示「全局设置」「个人设置」两个 Tab，默认进入「全局设置」Tab；切换 Tab 时保留各自编辑中的内容不丢失，各自支持独立保存。",
         examples: [
-          "全局设置填写每日领取 200、每日录入 10：未单独填写个人上限的销售自动沿用领取 200 / 录入 10",
-          "全局设置任一项留空或填为负数/小数时点击保存：高亮提示「请输入大于等于0的整数」并阻止保存"
+          "点击「全局设置」Tab：仅展示全局每日领取数量与全局每日录入数量表单及保存按钮",
+          "点击「个人设置」Tab：展示体验营各组别及组内具体人员的每日领取、每日录入配置列表"
         ],
-        prd: { section: "7.1 【新增】功能", blockId: "doxcn4fUey0a0mE9rWZOxuX0eAf" }
+        prd: { section: "7.1 【新增】功能", blockId: "doxcnzMhOjTiIpfbaYI108UZKYV" }
       },
       {
         id: "chg-3",
         page: "公海线索人员与上限配置",
         pageKey: "configPage",
-        module: "按组展示体验营人员",
-        target: "#groupListContainer",
+        subTab: "global",
+        module: "全局设置Tab",
+        target: "#globalQuotaBox",
         level: "module",
         type: "new",
-        title: "只展示体验营架构下的组别并按组展示人员",
-        desc: "取消「选择员工」弹窗及人名标签平铺展示，改为页面直接按【体验营】组织架构下的组别分区展示，每个组别下展示对应具体人员。",
-        before: "通过「选择员工」弹窗勾选人员后以蓝/红标签平铺展示，无法按组别查看，且残留已离职人员标签。",
-        after: "页面按【体验营】组织架构下的组别分块展示，不展示其他非体验营架构部门；每个组别下展示该组全部在职具体人员，若某组别下无在职人员则展示「该组暂无人员」。",
+        title: "全局设置Tab配置全局每日领取上限与每日录入上限",
+        desc: "在「全局设置」Tab 中配置全局「数据库每日领取数量」与「数据库每日录入数量」，作为未单独设置人员的默认兜底上限（个人设置优先级高于全局设置）。",
+        before: "原页面仅提供「每天每销售下发线索数上限」一个全局输入框，新销售领取上限单独成页，缺少全局每日录入上限配置。",
+        after: "「全局设置」Tab 包含必填的「全局数据库每日领取数量」与「全局数据库每日录入数量」两个输入框（大于等于 0 的整数）；任一项非法时点击保存阻止提交并标红提示，保存成功后同步作为个人留空时的兜底值。",
         examples: [
-          "仅展示【体验营】架构下的「体验一团-一组」「体验一团-二组」「体验二团-一组」等组别，过滤非体验营架构",
-          "存在无人员组别时，该组卡片内显示「该组暂无人员」"
+          "全局设置填写每日领取 200、每日录入 10 并保存：个人设置留空的人员自动沿用领取 200 / 录入 10",
+          "全局设置任一项留空、填负数或小数时点击保存：高亮提示「请输入大于等于0的整数」并阻止保存"
         ],
-        prd: { section: "7.1 【新增】功能", blockId: "doxcn4fUey0a0mE9rWZOxuX0eAf" }
+        prd: { section: "7.1 【新增】功能", blockId: "doxcnzMhOjTiIpfbaYI108UZKYV" }
       },
       {
         id: "chg-4",
         page: "公海线索人员与上限配置",
         pageKey: "configPage",
-        module: "按人配置领取与录入上限",
+        subTab: "personal",
+        module: "个人设置Tab",
+        target: "#groupListContainer",
+        level: "module",
+        type: "new",
+        title: "个人设置Tab只展示体验营架构下的组别并按组展示人员",
+        desc: "在「个人设置」Tab 中取消「选择员工」弹窗及人名标签平铺展示，改为直接按【体验营】组织架构下的组别分区展示，每个组别下展示对应具体人员。",
+        before: "通过「选择员工」弹窗勾选人员后以蓝/红标签平铺展示，无法按组别查看，且残留已离职人员标签。",
+        after: "「个人设置」Tab 按【体验营】组织架构下的组别分块展示，不展示其他非体验营架构部门；每个组别下展示该组全部在职具体人员，若某组别下无在职人员则展示「该组暂无人员」。",
+        examples: [
+          "仅展示【体验营】架构下的「体验一团-一组」「体验一团-二组」「体验二团-一组」等组别，过滤非体验营架构",
+          "存在无人员组别时，该组卡片内显示「该组暂无人员」"
+        ],
+        prd: { section: "7.1 【新增】功能", blockId: "doxcnzMhOjTiIpfbaYI108UZKYV" }
+      },
+      {
+        id: "chg-5",
+        page: "公海线索人员与上限配置",
+        pageKey: "configPage",
+        subTab: "personal",
+        module: "个人设置Tab",
         target: "#memberQuotaEditor",
         level: "field",
         type: "new",
-        title: "按人编辑每日领取与录入数量（个人设置优先于全局设置）",
-        desc: "每位人员行内提供「数据库每日领取数量」和「数据库每日录入数量」编辑框；选填，填写后优先按个人设置生效，留空则自动沿用全局设置，并实时展示生效上限与来源。",
+        title: "个人设置Tab按人编辑每日领取与录入数量（个人设置 > 全局设置）",
+        desc: "「个人设置」Tab 每位人员行内提供「数据库每日领取数量」和「数据库每日录入数量」编辑框；选填，填写后优先按个人设置生效，留空则自动沿用全局设置，并实时展示生效上限与来源。",
         before: "所有已选员工共用同一个全局下发上限，无法针对个人设置不同的领取或录入上限。",
         after: "每位人员均可独立编辑「数据库每日领取数量」与「数据库每日录入数量」（支持大于等于 0 的整数，0 表示明确限制不可领取/不可录入）；留空表示未单独配置并沿用全局设置；若填写非整数或负数则阻止保存并提示修正。",
         examples: [
@@ -1248,10 +1371,10 @@
           "杨晓慧个人领取与录入留空：占位提示沿用全局，实际生效为全局 200 / 10",
           "朱巧会个人设置领取 0、录入 0：明确限制不可领取且不可手动录入，优先级高于全局设置"
         ],
-        prd: { section: "7.1 【新增】功能", blockId: "doxcn4fUey0a0mE9rWZOxuX0eAf" }
+        prd: { section: "7.1 【新增】功能", blockId: "doxcnzMhOjTiIpfbaYI108UZKYV" }
       },
       {
-        id: "chg-5",
+        id: "chg-6",
         page: "客户管理 - 数据库",
         pageKey: "databasePage",
         module: "数据库领取与录入上限联动",
@@ -1259,7 +1382,7 @@
         level: "module",
         type: "logic",
         title: "数据库每日领取上限按「个人设置 > 全局设置」读取",
-        desc: "销售在「客户管理 - 数据库」点击「申请客户」以及每日自动下发公海线索时，优先读取该人员的个人每日领取数量；未单独配置时读取全局每日领取上限。",
+        desc: "销售在「客户管理 - 数据库」点击「申请客户」以及每日自动下发公海线索时，优先读取「个人设置」Tab 中该人员的每日领取数量；未单独配置时读取「全局设置」Tab 中的全局每日领取上限。",
         before: "读取原「发放公海客户的销售人员配置」中的全局下发上限与勾选人员名单，所有配置销售使用同一上限。",
         after: "按「个人设置 > 全局设置」优先级判定当前销售的每日领取上限；最终生效上限为 0 时不可领取并提示「每日领取上限为0，无法领取」；当日已领数量达到生效上限时阻止继续领取并提示「已达到今日领取上限，无法领取」。",
         examples: [
@@ -1267,10 +1390,10 @@
           "全局领取 200、杨晓慧个人未设置且今日已领 10：沿用全局上限 200，允许继续领取",
           "全局领取 200、朱巧会个人设 0：按个人设置优先判定为 0，提示「每日领取上限为0，无法领取」"
         ],
-        prd: { section: "7.2 【修改】功能", blockId: "doxcn3rckB3TOhySAMxLjYyPfgf" }
+        prd: { section: "7.2 【修改】功能", blockId: "doxcnT9tYKK0YEKF8kFMiL2DW5c" }
       },
       {
-        id: "chg-6",
+        id: "chg-7",
         page: "客户管理 - 数据库",
         pageKey: "databasePage",
         module: "数据库领取与录入上限联动",
@@ -1278,7 +1401,7 @@
         level: "module",
         type: "logic",
         title: "数据库手动录入上限按「个人设置 > 全局设置」读取",
-        desc: "在「客户管理 - 数据库」使用「单个录入客户」时，按归属坐席优先读取其个人每日录入数量；未单独配置时读取全局每日录入上限。",
+        desc: "在「客户管理 - 数据库」使用「单个录入客户」时，按归属坐席优先读取「个人设置」Tab 中其个人每日录入数量；未单独配置时读取「全局设置」Tab 中的全局每日录入上限。",
         before: "校验全局统一的手动录入上限配置，所有坐席共用同一个固定上限。",
         after: "提交「单个录入客户」时按「个人设置 > 全局设置」优先级获取归属坐席的每日录入上限；生效上限为 0 时禁止录入并提示「该坐席每日录入上限为0，无法录入」；当日手动录入数量达到生效上限时禁止录入并提示「当日已经录入 X 条客户，已达上限，无法录入」。",
         examples: [
@@ -1286,7 +1409,7 @@
           "全局录入 10、杨晓慧个人未设置且今日已录 10：沿用全局上限 10 并拦截提示「当日已经录入 10 条客户，已达上限，无法录入」",
           "全局录入 10、朱巧会个人设 0：按个人设置优先拦截并提示「该坐席每日录入上限为0，无法录入」"
         ],
-        prd: { section: "7.2 【修改】功能", blockId: "doxcn3rckB3TOhySAMxLjYyPfgf" }
+        prd: { section: "7.2 【修改】功能", blockId: "doxcnT9tYKK0YEKF8kFMiL2DW5c" }
       }
     ]
   };
@@ -1296,6 +1419,9 @@
       document.getElementById("importOneModal").classList.remove("open");
       if (change.pageKey && state.activeView !== change.pageKey) {
         switchView(change.pageKey);
+      }
+      if (change.subTab && state.activeSubTab !== change.subTab) {
+        switchSubTab(change.subTab);
       }
     },
     setDemoState: function (id) {
@@ -1309,6 +1435,7 @@
 
       if (id === "emptyGroup") {
         state.groups[1].members = [];
+        state.activeSubTab = "personal";
         switchView("configPage");
       } else if (id === "invalidInput") {
         state.global.claimLimit = "";
@@ -1317,8 +1444,9 @@
         state.errors["global:claim"] = "请输入大于等于0的整数";
         state.errors["m-1:claim"] = "请输入大于等于0的整数";
         state.errors["m-2:entry"] = "请输入大于等于0的整数";
+        state.activeSubTab = "personal";
         switchView("configPage");
-        showToast("存在未填写或非法的数量配置，请检查红色提示项", "error");
+        showToast("个人设置存在非法的数量配置，请检查红色提示项", "error");
       } else if (id === "limitReached") {
         state.groups[0].members[0].claimLimit = "50";
         state.groups[0].members[0].usedClaim = 50;
@@ -1328,12 +1456,13 @@
         switchView("databasePage");
       } else {
         state.activeSalesId = "m-1";
+        state.activeSubTab = "global";
         switchView("configPage");
       }
     }
   };
 
-  renderGroups();
+  switchSubTab("global");
   setTimeout(function () {
     var rail = document.getElementById("diffRail");
     if (!rail) return;
