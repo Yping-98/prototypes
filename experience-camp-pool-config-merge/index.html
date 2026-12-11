@@ -174,8 +174,58 @@
   .hint-banner {
     font-size: 12px;
     color: #909399;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
     line-height: 1.6;
+  }
+
+  /* 全局设置区 */
+  .global-box {
+    border: 1px solid #d9ecff;
+    background: #f5faff;
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .global-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .global-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #303133;
+  }
+  .priority-tip {
+    font-size: 12px;
+    color: #409eff;
+    background: #ecf5ff;
+    border: 1px solid #c6e2ff;
+    border-radius: 4px;
+    padding: 2px 8px;
+  }
+  .global-fields {
+    display: flex;
+    align-items: flex-start;
+    gap: 28px;
+    flex-wrap: wrap;
+  }
+  .global-field {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .global-label {
+    line-height: 30px;
+    color: #606266;
+    white-space: nowrap;
+  }
+  .global-label .req {
+    color: #f56c6c;
+    margin-right: 3px;
   }
 
   /* 组别工具栏 */
@@ -280,13 +330,19 @@
     font-size: 12.5px;
   }
 
+  .cell-editor {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
   .num-input-wrap {
     display: inline-flex;
     flex-direction: column;
     gap: 3px;
   }
   .num-input {
-    width: 120px;
+    width: 128px;
     height: 30px;
     border: 1px solid #dcdfe6;
     border-radius: 4px;
@@ -304,6 +360,26 @@
   .field-err {
     font-size: 11px;
     color: #f56c6c;
+  }
+  .src-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    margin-top: 4px;
+    padding: 0 7px;
+    border-radius: 3px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .src-badge.personal {
+    background: #ecf5ff;
+    color: #409eff;
+    border: 1px solid #d9ecff;
+  }
+  .src-badge.global {
+    background: #f4f4f5;
+    color: #909399;
+    border: 1px solid #e9e9eb;
   }
 
   .footer-actions {
@@ -441,7 +517,7 @@
     display: flex;
   }
   .modal-box {
-    width: 460px;
+    width: 480px;
     max-width: calc(100vw - 32px);
     background: #fff;
     border-radius: 6px;
@@ -554,7 +630,31 @@
         <!-- 视图1：合并后的配置页面 -->
         <section class="card" id="viewConfigPage">
           <div class="hint-banner">
-            系统每天10点会给配置的销售发放10条公海客户，当分配给销售的10条客户都有通话记录时，再发下一个10条；未配置或数量为 0 时不可领取或不可手动录入。
+            系统每天10点会给配置的销售发放10条公海客户，当分配给销售的10条客户都有通话记录时，再发下一个10条。
+          </div>
+
+          <!-- 全局设置 -->
+          <div class="global-box" id="globalQuotaBox">
+            <div class="global-head">
+              <span class="global-title">全局设置</span>
+              <span class="priority-tip">限制优先级：个人设置 &gt; 全局设置（个人留空则沿用全局）</span>
+            </div>
+            <div class="global-fields">
+              <div class="global-field">
+                <label class="global-label"><span class="req">*</span>全局数据库每日领取数量：</label>
+                <div class="num-input-wrap">
+                  <input class="num-input" id="globalClaimInput" value="200" placeholder=">=0整数">
+                  <span class="field-err" id="globalClaimErr" style="display:none;"></span>
+                </div>
+              </div>
+              <div class="global-field">
+                <label class="global-label"><span class="req">*</span>全局数据库每日录入数量：</label>
+                <div class="num-input-wrap">
+                  <input class="num-input" id="globalEntryInput" value="10" placeholder=">=0整数">
+                  <span class="field-err" id="globalEntryErr" style="display:none;"></span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="toolbar-row">
@@ -643,43 +743,45 @@
 
 <script>
 (function () {
+  var INITIAL_GLOBAL = { claimLimit: "200", entryLimit: "10" };
   var INITIAL_GROUPS = [
     {
       id: "g-1",
       name: "体验一团 - 一组",
       members: [
-        { id: "m-1", name: "张睿", claimLimit: 100, entryLimit: 15, usedClaim: 20, usedEntry: 4 },
-        { id: "m-2", name: "周义柠", claimLimit: 200, entryLimit: 20, usedClaim: 40, usedEntry: 6 },
-        { id: "m-3", name: "杨晓慧", claimLimit: 80, entryLimit: 10, usedClaim: 10, usedEntry: 2 }
+        { id: "m-1", name: "张睿", claimLimit: "100", entryLimit: "15", usedClaim: 20, usedEntry: 4 },
+        { id: "m-2", name: "周义柠", claimLimit: "250", entryLimit: "", usedClaim: 40, usedEntry: 6 },
+        { id: "m-3", name: "杨晓慧", claimLimit: "", entryLimit: "", usedClaim: 10, usedEntry: 2 }
       ]
     },
     {
       id: "g-2",
       name: "体验一团 - 二组",
       members: [
-        { id: "m-4", name: "盛红兵", claimLimit: 150, entryLimit: 12, usedClaim: 30, usedEntry: 5 },
-        { id: "m-5", name: "朱巧会", claimLimit: 0, entryLimit: 0, usedClaim: 0, usedEntry: 0 }
+        { id: "m-4", name: "盛红兵", claimLimit: "", entryLimit: "12", usedClaim: 30, usedEntry: 5 },
+        { id: "m-5", name: "朱巧会", claimLimit: "0", entryLimit: "0", usedClaim: 0, usedEntry: 0 }
       ]
     },
     {
       id: "g-3",
       name: "体验二团 - 一组",
       members: [
-        { id: "m-6", name: "罗宇环", claimLimit: 120, entryLimit: 10, usedClaim: 20, usedEntry: 3 },
-        { id: "m-7", name: "阮长峰", claimLimit: 60, entryLimit: 8, usedClaim: 10, usedEntry: 1 }
+        { id: "m-6", name: "罗宇环", claimLimit: "120", entryLimit: "", usedClaim: 20, usedEntry: 3 },
+        { id: "m-7", name: "阮长峰", claimLimit: "", entryLimit: "8", usedClaim: 10, usedEntry: 1 }
       ]
     }
   ];
 
   var DB_ROWS = [
     { id: "YC902311", phone: "139****4210", team: "体验营", status: "未联系上", seat: "张睿", source: "公海领取" },
-    { id: "YC902458", phone: "137****8891", team: "体验营", status: "已联系未开课", seat: "周义柠", source: "员工自动录入" }
+    { id: "YC902458", phone: "137****8891", team: "体验营", status: "已联系未开课", seat: "杨晓慧", source: "员工自动录入" }
   ];
 
   var state = {
     activeView: "configPage",
     search: "",
     collapsed: {},
+    global: JSON.parse(JSON.stringify(INITIAL_GLOBAL)),
     groups: JSON.parse(JSON.stringify(INITIAL_GROUPS)),
     errors: {},
     activeSalesId: "m-1",
@@ -693,7 +795,32 @@
     clearTimeout(box._timer);
     box._timer = setTimeout(function () {
       box.className = "toast";
-    }, 2600);
+    }, 2800);
+  }
+
+  function isNonNegInt(v) {
+    var s = String(v == null ? "" : v).trim();
+    return s !== "" && /^\d+$/.test(s);
+  }
+
+  function validateRequiredInt(value) {
+    return isNonNegInt(value) ? "" : "请输入大于等于0的整数";
+  }
+
+  function validateOptionalInt(value) {
+    var raw = String(value == null ? "" : value).trim();
+    if (raw === "") return "";
+    return /^\d+$/.test(raw) ? "" : "请输入大于等于0的整数";
+  }
+
+  function resolveQuota(member, field) {
+    var personalRaw = String(member[field] == null ? "" : member[field]).trim();
+    var globalRaw = String(state.global[field] == null ? "" : state.global[field]).trim();
+    if (personalRaw !== "" && /^\d+$/.test(personalRaw)) {
+      return { value: Number(personalRaw), source: "personal", label: "个人优先: " + personalRaw };
+    }
+    var gVal = /^\d+$/.test(globalRaw) ? Number(globalRaw) : 0;
+    return { value: gVal, source: "global", label: "沿用全局: " + gVal };
   }
 
   function allMembers() {
@@ -716,19 +843,35 @@
     return found;
   }
 
-  function validateMemberField(value) {
-    var raw = String(value == null ? "" : value).trim();
-    if (raw === "" || !/^\d+$/.test(raw)) {
-      return "请输入大于等于0的整数";
-    }
-    return "";
+  function renderGlobalInputs() {
+    var claimInp = document.getElementById("globalClaimInput");
+    var entryInp = document.getElementById("globalEntryInput");
+    var claimErrEl = document.getElementById("globalClaimErr");
+    var entryErrEl = document.getElementById("globalEntryErr");
+
+    claimInp.value = state.global.claimLimit;
+    entryInp.value = state.global.entryLimit;
+
+    var cErr = state.errors["global:claim"] || "";
+    var eErr = state.errors["global:entry"] || "";
+
+    claimInp.classList.toggle("error", !!cErr);
+    claimErrEl.textContent = cErr;
+    claimErrEl.style.display = cErr ? "block" : "none";
+
+    entryInp.classList.toggle("error", !!eErr);
+    entryErrEl.textContent = eErr;
+    entryErrEl.style.display = eErr ? "block" : "none";
   }
 
   function renderGroups() {
+    renderGlobalInputs();
     var container = document.getElementById("groupListContainer");
     var kw = state.search.trim();
     var html = "";
     var editorAnchored = false;
+    var gClaimText = isNonNegInt(state.global.claimLimit) ? state.global.claimLimit.trim() : "-";
+    var gEntryText = isNonNegInt(state.global.entryLimit) ? state.global.entryLimit.trim() : "-";
 
     state.groups.forEach(function (g) {
       var groupMatch = !kw || g.name.indexOf(kw) >= 0;
@@ -749,17 +892,19 @@
           html += '<div class="empty-group">该组暂无人员</div>';
         } else {
           html += '<table class="member-table">';
-          html += '  <thead><tr><th style="width:180px;">人员姓名</th><th style="width:220px;">数据库每日领取数量</th><th style="width:220px;">数据库每日录入数量</th></tr></thead>';
+          html += '  <thead><tr><th style="width:140px;">人员姓名</th><th style="width:255px;">数据库每日领取数量（选填）</th><th style="width:255px;">数据库每日录入数量（选填）</th></tr></thead>';
           html += '  <tbody>';
           members.forEach(function (m) {
             var anchorAttr = !editorAnchored ? ' id="memberQuotaEditor"' : '';
             editorAnchored = true;
             var claimErr = state.errors[m.id + ":claim"] || "";
             var entryErr = state.errors[m.id + ":entry"] || "";
+            var claimRes = resolveQuota(m, "claimLimit");
+            var entryRes = resolveQuota(m, "entryLimit");
             html += '<tr' + anchorAttr + '>';
             html += '  <td><b>' + m.name + '</b></td>';
-            html += '  <td><div class="num-input-wrap"><input class="num-input' + (claimErr ? ' error' : '') + '" data-member-id="' + m.id + '" data-field="claimLimit" value="' + m.claimLimit + '" placeholder=">=0整数">' + (claimErr ? '<span class="field-err">' + claimErr + '</span>' : '') + '</div></td>';
-            html += '  <td><div class="num-input-wrap"><input class="num-input' + (entryErr ? ' error' : '') + '" data-member-id="' + m.id + '" data-field="entryLimit" value="' + m.entryLimit + '" placeholder=">=0整数">' + (entryErr ? '<span class="field-err">' + entryErr + '</span>' : '') + '</div></td>';
+            html += '  <td><div class="cell-editor"><div class="num-input-wrap"><input class="num-input' + (claimErr ? ' error' : '') + '" data-member-id="' + m.id + '" data-field="claimLimit" value="' + m.claimLimit + '" placeholder="沿用全局(' + gClaimText + ')">' + (claimErr ? '<span class="field-err">' + claimErr + '</span>' : '') + '</div><span class="src-badge ' + claimRes.source + '" data-badge="' + m.id + ':claim">' + claimRes.label + '</span></div></td>';
+            html += '  <td><div class="cell-editor"><div class="num-input-wrap"><input class="num-input' + (entryErr ? ' error' : '') + '" data-member-id="' + m.id + '" data-field="entryLimit" value="' + m.entryLimit + '" placeholder="沿用全局(' + gEntryText + ')">' + (entryErr ? '<span class="field-err">' + entryErr + '</span>' : '') + '</div><span class="src-badge ' + entryRes.source + '" data-badge="' + m.id + ':entry">' + entryRes.label + '</span></div></td>';
             html += '</tr>';
           });
           html += '  </tbody>';
@@ -790,8 +935,9 @@
         var m = findMember(mid);
         if (!m) return;
         m[field] = inp.value;
-        var errKey = mid + ":" + (field === "claimLimit" ? "claim" : "entry");
-        var err = validateMemberField(inp.value);
+        var kind = field === "claimLimit" ? "claim" : "entry";
+        var errKey = mid + ":" + kind;
+        var err = validateOptionalInt(inp.value);
         if (err) state.errors[errKey] = err;
         else delete state.errors[errKey];
 
@@ -808,9 +954,28 @@
         } else if (errEl) {
           errEl.remove();
         }
+        var badge = container.querySelector('[data-badge="' + mid + ':' + kind + '"]');
+        if (badge) {
+          var res = resolveQuota(m, field);
+          badge.className = "src-badge " + res.source;
+          badge.textContent = res.label;
+        }
       };
     });
   }
+
+  function syncGlobalInput(inpId, errId, field, kind) {
+    var inp = document.getElementById(inpId);
+    inp.oninput = function () {
+      state.global[field] = inp.value;
+      var err = validateRequiredInt(inp.value);
+      if (err) state.errors["global:" + kind] = err;
+      else delete state.errors["global:" + kind];
+      renderGroups();
+    };
+  }
+  syncGlobalInput("globalClaimInput", "globalClaimErr", "claimLimit", "claim");
+  syncGlobalInput("globalEntryInput", "globalEntryErr", "entryLimit", "entry");
 
   function renderDatabaseView() {
     var members = allMembers();
@@ -838,19 +1003,21 @@
   function updateDatabaseBadges() {
     var m = findMember(state.activeSalesId);
     if (!m) return;
-    var claimCap = /^\d+$/.test(String(m.claimLimit).trim()) ? Number(m.claimLimit) : 0;
-    var entryCap = /^\d+$/.test(String(m.entryLimit).trim()) ? Number(m.entryLimit) : 0;
-    document.getElementById("claimQuotaBadge").innerHTML = '每日领取：<b>' + m.usedClaim + ' / ' + claimCap + '</b>';
-    document.getElementById("entryQuotaBadge").innerHTML = '每日录入：<b>' + m.usedEntry + ' / ' + entryCap + '</b>';
+    var claimRes = resolveQuota(m, "claimLimit");
+    var entryRes = resolveQuota(m, "entryLimit");
+    document.getElementById("claimQuotaBadge").innerHTML =
+      '每日领取：<b>' + m.usedClaim + ' / ' + claimRes.value + '</b>（' + (claimRes.source === "personal" ? "个人优先" : "沿用全局") + '）';
+    document.getElementById("entryQuotaBadge").innerHTML =
+      '每日录入：<b>' + m.usedEntry + ' / ' + entryRes.value + '</b>（' + (entryRes.source === "personal" ? "个人优先" : "沿用全局") + '）';
   }
 
   function updateModalSeatHint() {
     var mid = document.getElementById("importSeatSelect").value;
     var m = findMember(mid);
     if (!m) return;
-    var entryCap = /^\d+$/.test(String(m.entryLimit).trim()) ? Number(m.entryLimit) : 0;
+    var entryRes = resolveQuota(m, "entryLimit");
     document.getElementById("importSeatQuotaHint").textContent =
-      "当前坐席每日录入上限：" + entryCap + " 条，今日已录入 " + m.usedEntry + " 条";
+      "当前坐席生效每日录入上限：" + entryRes.value + " 条（" + (entryRes.source === "personal" ? "个人设置优先" : "沿用全局设置") + "），今日已录入 " + m.usedEntry + " 条";
   }
 
   function switchView(view) {
@@ -888,10 +1055,15 @@
   document.getElementById("saveConfigBtn").onclick = function () {
     state.errors = {};
     var firstErr = false;
+    var gcErr = validateRequiredInt(state.global.claimLimit);
+    var geErr = validateRequiredInt(state.global.entryLimit);
+    if (gcErr) { state.errors["global:claim"] = gcErr; firstErr = true; }
+    if (geErr) { state.errors["global:entry"] = geErr; firstErr = true; }
+
     state.groups.forEach(function (g) {
       g.members.forEach(function (m) {
-        var cErr = validateMemberField(m.claimLimit);
-        var eErr = validateMemberField(m.entryLimit);
+        var cErr = validateOptionalInt(m.claimLimit);
+        var eErr = validateOptionalInt(m.entryLimit);
         if (cErr) { state.errors[m.id + ":claim"] = cErr; firstErr = true; }
         if (eErr) { state.errors[m.id + ":entry"] = eErr; firstErr = true; }
       });
@@ -923,9 +1095,10 @@
   document.getElementById("applyPoolBtn").onclick = function () {
     var m = findMember(state.activeSalesId);
     if (!m) return;
-    var cap = /^\d+$/.test(String(m.claimLimit).trim()) ? Number(m.claimLimit) : 0;
+    var capRes = resolveQuota(m, "claimLimit");
+    var cap = capRes.value;
     if (cap <= 0) {
-      showToast("暂未配置每日领取数量，无法领取", "error");
+      showToast("每日领取上限为0，无法领取", "error");
       return;
     }
     if (m.usedClaim >= cap) {
@@ -968,9 +1141,10 @@
     var mid = document.getElementById("importSeatSelect").value;
     var m = findMember(mid);
     if (!m) return;
-    var cap = /^\d+$/.test(String(m.entryLimit).trim()) ? Number(m.entryLimit) : 0;
+    var capRes = resolveQuota(m, "entryLimit");
+    var cap = capRes.value;
     if (cap <= 0) {
-      showToast("该坐席暂未配置每日录入数量，无法录入", "error");
+      showToast("该坐席每日录入上限为0，无法录入", "error");
       return;
     }
     if (m.usedEntry >= cap) {
@@ -1014,15 +1188,33 @@
         title: "合并配置菜单入口及页面",
         desc: "将体验营「配置」菜单下原有的「新销售每天可领取公海线索数」与「发放公海客户的销售人员配置」两个独立页面合并为「公海线索人员与上限配置」页面。",
         before: "左侧「配置」菜单存在「新销售每天可领取公海线索数」和「发放公海客户的销售人员配置」两个独立菜单与页面。",
-        after: "合并为单个菜单「公海线索人员与上限配置」及对应页面，原两个独立菜单入口下线；新老销售不再通过独立页面区分配置，统一按个人维度配置。",
+        after: "合并为单个菜单「公海线索人员与上限配置」及对应页面，原两个独立菜单入口下线；新老销售不再通过独立页面区分配置，统一按全局兜底加个人优先的方式配置。",
         examples: [
           "左侧「配置」菜单仅保留「公海线索人员与上限配置」入口，原两项菜单不再展示",
           "点击菜单进入统一页面，顶部页签同步展示「公海线索人员与上限配置」"
         ],
-        prd: { section: "7.2 【修改】功能", blockId: "doxcnR4qCVcsgBEfEKKMzpD3NDd" }
+        prd: { section: "7.2 【修改】功能", blockId: "doxcn3rckB3TOhySAMxLjYyPfgf" }
       },
       {
         id: "chg-2",
+        page: "公海线索人员与上限配置",
+        pageKey: "configPage",
+        module: "全局默认上限设置",
+        target: "#globalQuotaBox",
+        level: "module",
+        type: "new",
+        title: "新增全局设置（每日领取上限与每日录入上限）",
+        desc: "在配置页顶部新增「全局设置」区块，统一配置全局「数据库每日领取上限」与「数据库每日录入上限」，作为未单独配置人员的默认兜底上限（个人设置优先级高于全局设置）。",
+        before: "原页面仅提供「每天每销售下发线索数上限」一个全局输入框，且新销售领取上限单独成页，缺少全局每日录入上限配置。",
+        after: "页面顶部新增「全局设置」区域，包含必填的「全局数据库每日领取数量」与「全局数据库每日录入数量」两个输入框，限制为大于等于 0 的整数；当人员未单独配置对应上限时自动沿用全局设置。",
+        examples: [
+          "全局设置填写每日领取 200、每日录入 10：未单独填写个人上限的销售自动沿用领取 200 / 录入 10",
+          "全局设置任一项留空或填为负数/小数时点击保存：高亮提示「请输入大于等于0的整数」并阻止保存"
+        ],
+        prd: { section: "7.1 【新增】功能", blockId: "doxcn4fUey0a0mE9rWZOxuX0eAf" }
+      },
+      {
+        id: "chg-3",
         page: "公海线索人员与上限配置",
         pageKey: "configPage",
         module: "按组展示体验营人员",
@@ -1037,63 +1229,64 @@
           "仅展示【体验营】架构下的「体验一团-一组」「体验一团-二组」「体验二团-一组」等组别，过滤非体验营架构",
           "存在无人员组别时，该组卡片内显示「该组暂无人员」"
         ],
-        prd: { section: "7.1 【新增】功能", blockId: "doxcn79aUlvVGRQS5fs574d7HQc" }
+        prd: { section: "7.1 【新增】功能", blockId: "doxcn4fUey0a0mE9rWZOxuX0eAf" }
       },
       {
-        id: "chg-3",
+        id: "chg-4",
         page: "公海线索人员与上限配置",
         pageKey: "configPage",
         module: "按人配置领取与录入上限",
         target: "#memberQuotaEditor",
         level: "field",
         type: "new",
-        title: "支持按人编辑数据库每日领取数量与每日录入数量",
-        desc: "取消全局统一的每日下发上限与新销售上限输入框，改为在每个人员条目下分别提供「数据库每日领取数量」和「数据库每日录入数量」编辑框，点击保存统一生效。",
-        before: "所有已选员工共用同一个全局「每天每销售下发线索数上限」，新销售共用全局领取上限，且无「数据库每日录入数量」配置项。",
-        after: "每位人员均可单独编辑「数据库每日领取数量」与「数据库每日录入数量」，均支持输入大于等于 0 的整数（0 表示不可领取或不可手动录入）；存在空值、负数或小数时阻止提交并提示修正，校验通过后点击「保存」统一保存。",
+        title: "按人编辑每日领取与录入数量（个人设置优先于全局设置）",
+        desc: "每位人员行内提供「数据库每日领取数量」和「数据库每日录入数量」编辑框；选填，填写后优先按个人设置生效，留空则自动沿用全局设置，并实时展示生效上限与来源。",
+        before: "所有已选员工共用同一个全局下发上限，无法针对个人设置不同的领取或录入上限。",
+        after: "每位人员均可独立编辑「数据库每日领取数量」与「数据库每日录入数量」（支持大于等于 0 的整数，0 表示明确限制不可领取/不可录入）；留空表示未单独配置并沿用全局设置；若填写非整数或负数则阻止保存并提示修正。",
         examples: [
-          "同组不同销售可设置不同数值，例如张睿领取 100 / 录入 15，周义柠领取 200 / 录入 20",
-          "数值为空、负数或小数时点击「保存」，高亮错误项并提示「请输入大于等于0的整数」"
+          "张睿个人设置领取 100、录入 15（覆盖全局 200 / 10）：实际生效为领取 100、录入 15",
+          "杨晓慧个人领取与录入留空：占位提示沿用全局，实际生效为全局 200 / 10",
+          "朱巧会个人设置领取 0、录入 0：明确限制不可领取且不可手动录入，优先级高于全局设置"
         ],
-        prd: { section: "7.1 【新增】功能", blockId: "doxcn79aUlvVGRQS5fs574d7HQc" }
-      },
-      {
-        id: "chg-4",
-        page: "客户管理 - 数据库",
-        pageKey: "databasePage",
-        module: "数据库领取与录入上限联动",
-        target: "#applyPoolBtn",
-        level: "module",
-        type: "logic",
-        title: "数据库每日领取线索数量上限读取个人配置",
-        desc: "销售在「客户管理 - 数据库」点击「申请客户」以及每日自动下发公海线索时，均改为读取该人员在合并配置页设置的「数据库每日领取数量」作为当日上限。",
-        before: "读取原「发放公海客户的销售人员配置」中的全局下发上限与勾选人员名单，所有配置销售使用同一上限。",
-        after: "按当前销售个人读取新配置页中的「数据库每日领取数量」；未配置或配置为 0 时不可领取并提示「暂未配置每日领取数量，无法领取」；当日已领数量达到个人配置上限时阻止继续领取并提示「已达到今日领取上限，无法领取」。",
-        examples: [
-          "个人每日领取数量设为 50、今日已领 20 条：点击「申请客户」成功发起申请",
-          "个人每日领取数量设为 50、今日已领 50 条：点击「申请客户」提示「已达到今日领取上限，无法领取」",
-          "个人每日领取数量设为 0 或未配置：点击「申请客户」提示「暂未配置每日领取数量，无法领取」"
-        ],
-        prd: { section: "7.2 【修改】功能", blockId: "doxcnR4qCVcsgBEfEKKMzpD3NDd" }
+        prd: { section: "7.1 【新增】功能", blockId: "doxcn4fUey0a0mE9rWZOxuX0eAf" }
       },
       {
         id: "chg-5",
         page: "客户管理 - 数据库",
         pageKey: "databasePage",
         module: "数据库领取与录入上限联动",
+        target: "#applyPoolBtn",
+        level: "module",
+        type: "logic",
+        title: "数据库每日领取上限按「个人设置 > 全局设置」读取",
+        desc: "销售在「客户管理 - 数据库」点击「申请客户」以及每日自动下发公海线索时，优先读取该人员的个人每日领取数量；未单独配置时读取全局每日领取上限。",
+        before: "读取原「发放公海客户的销售人员配置」中的全局下发上限与勾选人员名单，所有配置销售使用同一上限。",
+        after: "按「个人设置 > 全局设置」优先级判定当前销售的每日领取上限；最终生效上限为 0 时不可领取并提示「每日领取上限为0，无法领取」；当日已领数量达到生效上限时阻止继续领取并提示「已达到今日领取上限，无法领取」。",
+        examples: [
+          "全局领取 200、张睿个人设 100 且今日已领 100：按个人设置拦截并提示「已达到今日领取上限，无法领取」",
+          "全局领取 200、杨晓慧个人未设置且今日已领 10：沿用全局上限 200，允许继续领取",
+          "全局领取 200、朱巧会个人设 0：按个人设置优先判定为 0，提示「每日领取上限为0，无法领取」"
+        ],
+        prd: { section: "7.2 【修改】功能", blockId: "doxcn3rckB3TOhySAMxLjYyPfgf" }
+      },
+      {
+        id: "chg-6",
+        page: "客户管理 - 数据库",
+        pageKey: "databasePage",
+        module: "数据库领取与录入上限联动",
         target: "#importOneBtn",
         level: "module",
         type: "logic",
-        title: "数据库手动录入上限读取个人每日录入数量",
-        desc: "在「客户管理 - 数据库」使用「单个录入客户」功能时，改为读取所选坐席在合并配置页设置的「数据库每日录入数量」作为当日手动录入上限。",
+        title: "数据库手动录入上限按「个人设置 > 全局设置」读取",
+        desc: "在「客户管理 - 数据库」使用「单个录入客户」时，按归属坐席优先读取其个人每日录入数量；未单独配置时读取全局每日录入上限。",
         before: "校验全局统一的手动录入上限配置，所有坐席共用同一个固定上限。",
-        after: "提交「单个录入客户」时按归属坐席读取其「数据库每日录入数量」；未配置或配置为 0 时禁止录入并提示「该坐席暂未配置每日录入数量，无法录入」；当日手动录入数量达到个人配置上限时禁止录入并提示「当日已经录入 X 条客户，已达上限，无法录入」。",
+        after: "提交「单个录入客户」时按「个人设置 > 全局设置」优先级获取归属坐席的每日录入上限；生效上限为 0 时禁止录入并提示「该坐席每日录入上限为0，无法录入」；当日手动录入数量达到生效上限时禁止录入并提示「当日已经录入 X 条客户，已达上限，无法录入」。",
         examples: [
-          "坐席个人每日录入数量设为 10、今日已录入 4 条：提交单个录入客户成功",
-          "坐席个人每日录入数量设为 10、今日已录入 10 条：提交单个录入客户提示「当日已经录入 10 条客户，已达上限，无法录入」",
-          "坐席个人每日录入数量设为 0：提交单个录入客户提示「该坐席暂未配置每日录入数量，无法录入」"
+          "全局录入 10、张睿个人设 15 且今日已录 12：按个人上限 15 放行录入",
+          "全局录入 10、杨晓慧个人未设置且今日已录 10：沿用全局上限 10 并拦截提示「当日已经录入 10 条客户，已达上限，无法录入」",
+          "全局录入 10、朱巧会个人设 0：按个人设置优先拦截并提示「该坐席每日录入上限为0，无法录入」"
         ],
-        prd: { section: "7.2 【修改】功能", blockId: "doxcnR4qCVcsgBEfEKKMzpD3NDd" }
+        prd: { section: "7.2 【修改】功能", blockId: "doxcn3rckB3TOhySAMxLjYyPfgf" }
       }
     ]
   };
@@ -1107,6 +1300,7 @@
     },
     setDemoState: function (id) {
       document.getElementById("importOneModal").classList.remove("open");
+      state.global = JSON.parse(JSON.stringify(INITIAL_GLOBAL));
       state.groups = JSON.parse(JSON.stringify(INITIAL_GROUPS));
       state.errors = {};
       state.search = "";
@@ -1117,16 +1311,18 @@
         state.groups[1].members = [];
         switchView("configPage");
       } else if (id === "invalidInput") {
+        state.global.claimLimit = "";
         state.groups[0].members[0].claimLimit = "-5";
-        state.groups[0].members[1].entryLimit = "";
+        state.groups[0].members[1].entryLimit = "1.5";
+        state.errors["global:claim"] = "请输入大于等于0的整数";
         state.errors["m-1:claim"] = "请输入大于等于0的整数";
         state.errors["m-2:entry"] = "请输入大于等于0的整数";
         switchView("configPage");
         showToast("存在未填写或非法的数量配置，请检查红色提示项", "error");
       } else if (id === "limitReached") {
-        state.groups[0].members[0].claimLimit = 50;
+        state.groups[0].members[0].claimLimit = "50";
         state.groups[0].members[0].usedClaim = 50;
-        state.groups[0].members[0].entryLimit = 10;
+        state.groups[0].members[0].entryLimit = "10";
         state.groups[0].members[0].usedEntry = 10;
         state.activeSalesId = "m-1";
         switchView("databasePage");
