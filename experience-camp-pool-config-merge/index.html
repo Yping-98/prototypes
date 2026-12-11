@@ -677,10 +677,6 @@
       <main class="page-body">
         <!-- 视图1：合并后的配置页面（内分 全局设置 / 个人设置 两个 Tab） -->
         <section class="card" id="viewConfigPage">
-          <div class="hint-banner">
-            系统每天10点会给配置的销售发放10条公海客户，当分配给销售的10条客户都有通话记录时，再发下一个10条。
-          </div>
-
           <div class="inner-tabs" id="configInnerTabs">
             <button type="button" class="inner-tab-btn active" id="innerTabGlobalBtn" data-subtab="global">全局设置</button>
             <button type="button" class="inner-tab-btn" id="innerTabPersonalBtn" data-subtab="personal">个人设置</button>
@@ -718,14 +714,6 @@
 
           <!-- Tab2：个人设置 -->
           <div id="panelPersonalTab" style="display:none;">
-            <div class="toolbar-row">
-              <div class="toolbar-tags">
-                <div class="arch-tag">当前组织架构范围：体验营（按组展示）</div>
-                <div class="global-summary-tag" id="personalGlobalSummary">当前全局兜底：领取 200 / 录入 10（个人优先）</div>
-              </div>
-              <input type="text" class="search-input" id="memberSearchInput" placeholder="搜索组别或人员姓名">
-            </div>
-
             <div class="group-list" id="groupListContainer"></div>
 
             <div class="footer-actions">
@@ -845,7 +833,6 @@
   var state = {
     activeView: "configPage",
     activeSubTab: "global",
-    search: "",
     collapsed: {},
     global: JSON.parse(JSON.stringify(INITIAL_GLOBAL)),
     groups: JSON.parse(JSON.stringify(INITIAL_GROUPS)),
@@ -928,28 +915,18 @@
     entryInp.classList.toggle("error", !!eErr);
     entryErrEl.textContent = eErr;
     entryErrEl.style.display = eErr ? "block" : "none";
-
-    var gClaimText = isNonNegInt(state.global.claimLimit) ? state.global.claimLimit.trim() : "未配置";
-    var gEntryText = isNonNegInt(state.global.entryLimit) ? state.global.entryLimit.trim() : "未配置";
-    document.getElementById("personalGlobalSummary").textContent =
-      "当前全局兜底：领取 " + gClaimText + " / 录入 " + gEntryText + "（个人优先）";
   }
 
   function renderGroups() {
     renderGlobalInputs();
     var container = document.getElementById("groupListContainer");
-    var kw = state.search.trim();
     var html = "";
     var editorAnchored = false;
     var gClaimText = isNonNegInt(state.global.claimLimit) ? state.global.claimLimit.trim() : "-";
     var gEntryText = isNonNegInt(state.global.entryLimit) ? state.global.entryLimit.trim() : "-";
 
     state.groups.forEach(function (g) {
-      var groupMatch = !kw || g.name.indexOf(kw) >= 0;
-      var members = groupMatch ? g.members : g.members.filter(function (m) {
-        return m.name.indexOf(kw) >= 0;
-      });
-      if (kw && !groupMatch && members.length === 0) return;
+      var members = g.members;
 
       var isCollapsed = !!state.collapsed[g.id];
       html += '<div class="group-card">';
@@ -1134,12 +1111,6 @@
   document.getElementById("menuDatabaseBtn").onclick = function () { switchView("databasePage"); };
   document.getElementById("tabDatabasePage").onclick = function () { switchView("databasePage"); };
 
-  document.getElementById("memberSearchInput").oninput = function (e) {
-    state.search = e.target.value;
-    renderGroups();
-    if (window.__diffRemeasure) window.__diffRemeasure();
-  };
-
   document.getElementById("saveGlobalBtn").onclick = function () {
     delete state.errors["global:claim"];
     delete state.errors["global:entry"];
@@ -1295,7 +1266,7 @@
           "左侧「配置」菜单仅保留「公海线索人员与上限配置」入口，原两项菜单不再展示",
           "点击菜单进入统一页面，顶部页签同步展示「公海线索人员与上限配置」"
         ],
-        prd: { section: "7.2 【修改】功能", blockId: "doxcnT9tYKK0YEKF8kFMiL2DW5c" }
+        prd: { section: "7.2 【修改】功能", blockId: "doxcn8WTLgYbjRjaUbBysaAQKJb" }
       },
       {
         id: "chg-2",
@@ -1313,7 +1284,7 @@
           "点击「全局设置」Tab：仅展示全局每日领取数量与全局每日录入数量表单及保存按钮",
           "点击「个人设置」Tab：展示体验营各组别及组内具体人员的每日领取、每日录入配置列表"
         ],
-        prd: { section: "7.1 【新增】功能", blockId: "doxcnzMhOjTiIpfbaYI108UZKYV" }
+        prd: { section: "7.1 【新增】功能", blockId: "doxcnubWSRWY3LGffyqKCL7Sipg" }
       },
       {
         id: "chg-3",
@@ -1332,7 +1303,7 @@
           "全局设置填写每日领取 200、每日录入 10 并保存：个人设置留空的人员自动沿用领取 200 / 录入 10",
           "全局设置任一项留空、填负数或小数时点击保存：高亮提示「请输入大于等于0的整数」并阻止保存"
         ],
-        prd: { section: "7.1 【新增】功能", blockId: "doxcnzMhOjTiIpfbaYI108UZKYV" }
+        prd: { section: "7.1 【新增】功能", blockId: "doxcnubWSRWY3LGffyqKCL7Sipg" }
       },
       {
         id: "chg-4",
@@ -1351,7 +1322,7 @@
           "仅展示【体验营】架构下的「体验一团-一组」「体验一团-二组」「体验二团-一组」等组别，过滤非体验营架构",
           "存在无人员组别时，该组卡片内显示「该组暂无人员」"
         ],
-        prd: { section: "7.1 【新增】功能", blockId: "doxcnzMhOjTiIpfbaYI108UZKYV" }
+        prd: { section: "7.1 【新增】功能", blockId: "doxcnubWSRWY3LGffyqKCL7Sipg" }
       },
       {
         id: "chg-5",
@@ -1371,7 +1342,7 @@
           "杨晓慧个人领取与录入留空：占位提示沿用全局，实际生效为全局 200 / 10",
           "朱巧会个人设置领取 0、录入 0：明确限制不可领取且不可手动录入，优先级高于全局设置"
         ],
-        prd: { section: "7.1 【新增】功能", blockId: "doxcnzMhOjTiIpfbaYI108UZKYV" }
+        prd: { section: "7.1 【新增】功能", blockId: "doxcnubWSRWY3LGffyqKCL7Sipg" }
       },
       {
         id: "chg-6",
@@ -1390,7 +1361,7 @@
           "全局领取 200、杨晓慧个人未设置且今日已领 10：沿用全局上限 200，允许继续领取",
           "全局领取 200、朱巧会个人设 0：按个人设置优先判定为 0，提示「每日领取上限为0，无法领取」"
         ],
-        prd: { section: "7.2 【修改】功能", blockId: "doxcnT9tYKK0YEKF8kFMiL2DW5c" }
+        prd: { section: "7.2 【修改】功能", blockId: "doxcn8WTLgYbjRjaUbBysaAQKJb" }
       },
       {
         id: "chg-7",
@@ -1409,7 +1380,7 @@
           "全局录入 10、杨晓慧个人未设置且今日已录 10：沿用全局上限 10 并拦截提示「当日已经录入 10 条客户，已达上限，无法录入」",
           "全局录入 10、朱巧会个人设 0：按个人设置优先拦截并提示「该坐席每日录入上限为0，无法录入」"
         ],
-        prd: { section: "7.2 【修改】功能", blockId: "doxcnT9tYKK0YEKF8kFMiL2DW5c" }
+        prd: { section: "7.2 【修改】功能", blockId: "doxcn8WTLgYbjRjaUbBysaAQKJb" }
       }
     ]
   };
@@ -1429,8 +1400,6 @@
       state.global = JSON.parse(JSON.stringify(INITIAL_GLOBAL));
       state.groups = JSON.parse(JSON.stringify(INITIAL_GROUPS));
       state.errors = {};
-      state.search = "";
-      document.getElementById("memberSearchInput").value = "";
       state.collapsed = {};
 
       if (id === "emptyGroup") {
