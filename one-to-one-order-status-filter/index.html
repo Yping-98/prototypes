@@ -16,8 +16,17 @@
 
   #diffPage {
     min-height: 100vh;
-    display: flex;
     background: #f0f2f5;
+  }
+
+  .layout-shell {
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    padding-right: 360px;
+  }
+  body.rail-closed .layout-shell {
+    padding-right: 0;
   }
 
   /* 左侧菜单栏 */
@@ -93,11 +102,6 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    padding-right: 360px;
-    transition: padding-right 0.15s ease;
-  }
-  body.rail-closed .main-shell {
-    padding-right: 0;
   }
 
   /* 顶部栏 */
@@ -196,7 +200,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 12px;
+    gap: 14px 12px;
     margin-bottom: 16px;
   }
   .form-item {
@@ -607,13 +611,14 @@
   }
 
   @media (max-width: 1120px) {
-    .main-shell { padding-right: 0; }
+    .layout-shell { padding-right: 0; }
     .sidebar { width: 148px; }
   }
 </style>
 </head>
 <body>
 <div id="diffPage">
+  <div class="layout-shell">
   <aside class="sidebar">
     <div class="brand">
       <span class="brand-dot">CRM</span>
@@ -730,6 +735,7 @@
         <div class="pagination" id="paginationBar"></div>
       </section>
     </main>
+  </div>
   </div>
 </div>
 
@@ -1025,11 +1031,19 @@
     if (e.target === modalMask) closeModal();
   });
 
-  // 同步批注栏折叠与页面宽度
-  var observer = new MutationObserver(function () {
+  // 同步批注栏折叠与页面宽度，并在布局重排后重新测量锚点
+  function syncRailPadding() {
     var rail = document.getElementById("diffRail");
-    if (rail) document.body.classList.toggle("rail-closed", rail.classList.contains("collapsed"));
-  });
+    if (!rail) return;
+    var closed = rail.classList.contains("collapsed");
+    if (document.body.classList.contains("rail-closed") !== closed) {
+      document.body.classList.toggle("rail-closed", closed);
+      if (typeof window.__diffRemeasure === "function") {
+        requestAnimationFrame(function () { window.__diffRemeasure(); });
+      }
+    }
+  }
+  var observer = new MutationObserver(syncRailPadding);
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
 
   window.__protoApplyDemo = function (id) {
