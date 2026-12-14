@@ -151,7 +151,7 @@
       select: ["存在", "不存在", "等于", "不等于", "为空", "不为空"],
       number: ["等于", "不等于", "大于", "大于等于", "小于", "小于等于", "为空", "不为空"],
       product: ["等于"],
-      level: ["存在", "不存在"]
+      level: ["等于", "不等于", "存在", "不存在", "为空", "不为空"]
     };
     const MULTI_OPS = ["存在", "不存在"];
     const NO_VALUE = ["为空", "不为空"];
@@ -177,7 +177,7 @@
     function opsOf(name) { const item = filterOf(name); return item ? OPS[item.type] : []; }
     function isMulti(row) {
       const item = filterOf(row.field);
-      return !!item && (item.type === "level" || (item.type === "select" && MULTI_OPS.includes(row.operator)));
+      return !!item && (item.type === "level" || item.type === "select") && MULTI_OPS.includes(row.operator);
     }
     function esc(value) {
       return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -191,7 +191,8 @@
 
     function valueHtml(row, i, r, ids) {
       const item = filterOf(row.field);
-      if (!item || NO_VALUE.includes(row.operator)) return `<input type="text" class="val" disabled placeholder="目标值" />`;
+      const idAttr = ids.value ? `id="${ids.value}"` : "";
+      if (!item || NO_VALUE.includes(row.operator)) return `<input type="text" class="val" ${idAttr} disabled placeholder="目标值" />`;
       if (isMulti(row)) {
         const key = i + "-" + r;
         const picked = Array.isArray(row.value) ? row.value : [];
@@ -201,11 +202,11 @@
         const panel = state.openKey === key
           ? `<div class="panel">${item.options.map(opt => `<div class="opt ${picked.includes(opt) ? "on" : ""}" data-act="pick" data-i="${i}" data-r="${r}" data-v="${esc(opt)}">${esc(opt)}</div>`).join("")}</div>`
           : "";
-        return `<div class="ms ${state.openKey === key ? "open" : ""}" ${ids.value ? `id="${ids.value}"` : ""} data-act="ms" data-i="${i}" data-r="${r}">${tags}${panel}</div>`;
+        return `<div class="ms ${state.openKey === key ? "open" : ""}" ${idAttr} data-act="ms" data-i="${i}" data-r="${r}">${tags}${panel}</div>`;
       }
       if (item.type === "product") return `<input type="text" class="val" data-act="value" data-i="${i}" data-r="${r}" placeholder="请输入商品ID" value="${esc(row.value)}" />`;
       if (item.type === "number") return `<input type="number" min="0" class="val" data-act="value" data-i="${i}" data-r="${r}" placeholder="目标值" value="${esc(row.value)}" />`;
-      return `<select class="ctrl val" data-act="value" data-i="${i}" data-r="${r}"><option value="">请选择目标值</option>${item.options.map(opt => `<option ${opt === row.value ? "selected" : ""}>${opt}</option>`).join("")}</select>`;
+      return `<select class="ctrl val" ${idAttr} data-act="value" data-i="${i}" data-r="${r}"><option value="">${item.type === "level" ? "请选择L分层" : "请选择目标值"}</option>${item.options.map(opt => `<option ${opt === row.value ? "selected" : ""}>${opt}</option>`).join("")}</select>`;
     }
 
     function render() {
@@ -369,7 +370,7 @@
       }
       const lines = [];
       state.models.forEach((model, i) => model.rows.forEach(row => {
-        if (row.field === "L分层") lines.push(LETTERS[i] + "类：L分层 " + row.operator + " " + row.value.join("、"));
+        if (row.field === "L分层") lines.push(LETTERS[i] + "类：L分层 " + row.operator + (NO_VALUE.includes(row.operator) ? "" : " " + [].concat(row.value).join("、")));
       }));
       document.getElementById("result").innerHTML = lines.length
         ? "<p>模型已保存。线索进入公海池或被领取时，按当时算出的 S 段判定下列条件，再按 A 到 E 的顺序归入第一个整体命中的分类。</p><ul>" + lines.map(l => "<li>" + esc(l) + "</li>").join("") + "</ul>"
@@ -406,11 +407,11 @@
       "title": "组合条件新增筛选项「L分层」",
       "desc": "A 类至 E 类组合条件的筛选项新增「L分层」，新增筛选条件、复用其他类组合时同样可选。",
       "before": "无此筛选项",
-      "after": "筛选项列表末尾新增「L分层」",
+      "after": "筛选项列表末尾新增「L分层」，选中后运算符默认等于",
       "examples": [],
       "prd": {
         "section": "7.1 新增L分层筛选项",
-        "blockId": "doxcn1pte7YM2hsebXsvcrRj8yg"
+        "blockId": "doxcnkmKrg1Aw4eQtFaFWVeeYnf"
       }
     },
     {
@@ -422,17 +423,18 @@
       "level": "field",
       "type": "logic",
       "title": "L分层运算符与命中判定",
-      "desc": "运算符沿用城市线级，可选存在、不存在；按线索当前时点算出的 S 段判定是否命中。",
+      "desc": "运算符沿用城市线级，可选等于、不等于、存在、不存在、为空、不为空，默认等于；按线索当前时点算出的 S 段判定是否命中。",
       "before": "无此筛选项",
-      "after": "存在：用户 S 段在所选值中即命中；不存在：用户 S 段不在所选值中即命中",
+      "after": "等于、不等于单选目标值；存在、不存在多选目标值；为空、不为空无需选择目标值",
       "examples": [
-        "所选 S7、S8，运算符存在，用户为 S8：命中",
-        "所选 S7、S8，运算符存在，用户为空值：不命中",
-        "所选 空值，运算符存在，用户未匹配到变量信息：命中"
+        "等于 S8，用户为 S8：命中",
+        "存在 S7、S8，用户为空值：不命中",
+        "为空，用户未匹配到变量信息：命中",
+        "不为空，用户为 S1：命中"
       ],
       "prd": {
         "section": "7.2 L分层命中判定",
-        "blockId": "doxcnMq8G13X7qoYnhz6DcRCUBg"
+        "blockId": "doxcnRGvt0WTFqySBs3ZvSXIlPf"
       }
     },
     {
@@ -444,13 +446,13 @@
       "level": "field",
       "type": "enum",
       "title": "L分层目标值枚举",
-      "desc": "目标值为多选下拉，枚举为空值、S1、S2、S3、S4、S5、S6、S7、S8。",
+      "desc": "目标值枚举为空值、S1、S2、S3、S4、S5、S6、S7、S8；运算符为存在、不存在时可多选，等于、不等于时单选。",
       "before": "无此筛选项",
-      "after": "多选：空值、S1、S2、S3、S4、S5、S6、S7、S8，S8 为最高层",
+      "after": "空值、S1–S8，S8 为最高层；为空、不为空时目标值置灰不可选",
       "examples": [],
       "prd": {
         "section": "7.1 新增L分层筛选项",
-        "blockId": "doxcn1pte7YM2hsebXsvcrRj8yg"
+        "blockId": "doxcnkmKrg1Aw4eQtFaFWVeeYnf"
       }
     }
   ]
