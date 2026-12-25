@@ -23,9 +23,8 @@ body { display: flex; overflow: hidden; }
 .tabs { display: flex; gap: 22px; border-bottom: 1px solid #e4e7ed; margin-bottom: 12px; }
 .tabs div { padding: 8px 2px; color: #606266; }
 .tabs div.on { color: #1677ff; border-bottom: 2px solid #1677ff; margin-bottom: -1px; }
-.sync { margin-bottom: 10px; padding: 8px 10px; background: #f5f7fa; border-radius: 4px; color: #606266; font-size: 12px; display: flex; justify-content: space-between; gap: 12px; }
+.sync { margin-bottom: 10px; padding: 8px 10px; background: #f5f7fa; border-radius: 4px; color: #606266; font-size: 12px; }
 .sync.warn { background: #fdf6ec; color: #e6a23c; }
-.sync.err { background: #fef0f0; color: #f56c6c; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
 .f-item { display: flex; align-items: center; gap: 6px; }
 .f-label { color: #606266; white-space: nowrap; }
@@ -33,6 +32,7 @@ body { display: flex; overflow: hidden; }
 .ctl { height: 30px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; padding: 0 8px; font-size: 13px; }
 .btn { height: 30px; padding: 0 15px; border-radius: 4px; border: 1px solid #dcdfe6; background: #fff; color: #606266; cursor: pointer; }
 .btn.primary { background: #1677ff; border-color: #1677ff; color: #fff; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
 .spacer { flex: 1; }
 .legend { margin: 12px 0 8px; font-size: 12px; color: #909399; }
 .legend .up { color: #f56c6c; } .legend .down { color: #67c23a; }
@@ -61,7 +61,7 @@ td .up { color: #f56c6c; margin-left: 2px; } td .down { color: #67c23a; margin-l
   <div id="diffPage">
     <div class="card">
       <div class="tabs"><div>企微数据统计</div><div class="on">企微转化统计</div></div>
-      <div class="sync" id="syncBanner"><span id="syncText">数据来源：FineBI「团队_渠道活码各场景转化」定时同步　数据更新于 2026-12-25 09:08</span><span>服务器拉取落库后展示</span></div>
+      <div class="sync" id="syncBanner"><span id="syncText">数据来源：FineBI「团队_渠道活码各场景转化」定时同步　数据更新于 2026-12-25 09:08</span></div>
       <div class="filters" id="filters">
         <div class="f-item" id="fGroup"><span class="f-label">小组</span><select class="ctl"><option>全部小组</option><option>一组</option></select></div>
         <div class="f-item" id="fWorker"><span class="f-label">坐席</span><select class="ctl"><option>全部坐席</option><option>张三</option></select></div>
@@ -73,6 +73,7 @@ td .up { color: #f56c6c; margin-left: 2px; } td .down { color: #67c23a; margin-l
         <div class="f-item" id="fLevel"><span class="f-label">线索等级</span><select class="ctl"><option>全部</option><option>A级</option><option>无等级</option></select></div>
         <div class="f-item" id="fSource"><span class="f-label">来源</span><select class="ctl" id="sourceSel"><option value="">全部</option><option>AI机器人</option><option>企业微信</option></select></div>
         <button class="btn primary" id="btnSearch" type="button">搜索</button>
+        <button class="btn" id="btnRefresh" type="button">刷新</button>
         <div class="spacer"></div>
         <button class="btn primary" id="btnExport" type="button">导出</button>
       </div>
@@ -96,13 +97,14 @@ td .up { color: #f56c6c; margin-left: 2px; } td .down { color: #67c23a; margin-l
 <div class="toast" id="toast"></div>
 <script>
 const ROWS = [
-  { receive:352, conv:2, amount:3296, rate:0.57, unit:1648, arpu:9.36, name:"王小明", group:"一组", micro:"小学一组", team:"星火军团", stage:"小学" },
-  { receive:232, conv:1, amount:2998, rate:0.43, unit:2998, arpu:12.92, name:"李华", group:"二组", micro:"高中二组", team:"天下第一团", stage:"高中" },
-  { receive:212, conv:0, amount:0, rate:0, unit:0, arpu:0, name:"赵强", group:"三组", micro:"初中三组", team:"第一军团", stage:"初中" },
-  { receive:200, conv:0, amount:0, rate:0, unit:0, arpu:0, name:"陈晨", group:"三组", micro:"初中一组", team:"平板军团", stage:"初中" },
-  { receive:168, conv:1, amount:3498, rate:0.60, unit:3498, arpu:20.82, name:"周杰", group:"四组", micro:"初中二组", team:"无畏军团", stage:"初中" }
+  { receive:299, conv:2, amount:3296, rate:0.67, unit:1648, arpu:11.02, name:"王小明", group:"一组", micro:"小学一组", team:"星火军团", stage:"小学" },
+  { receive:198, conv:1, amount:2998, rate:0.51, unit:2998, arpu:15.14, name:"李华", group:"二组", micro:"高中二组", team:"天下第一团", stage:"高中" },
+  { receive:166, conv:0, amount:0, rate:0, unit:0, arpu:0, name:"赵强", group:"三组", micro:"初中三组", team:"第一军团", stage:"初中" },
+  { receive:162, conv:0, amount:0, rate:0, unit:0, arpu:0, name:"陈晨", group:"三组", micro:"初中一组", team:"平板军团", stage:"初中" },
+  { receive:136, conv:1, amount:3498, rate:0.74, unit:3498, arpu:25.72, name:"周杰", group:"四组", micro:"初中二组", team:"无畏军团", stage:"初中" }
 ];
 let demo = "normal";
+let syncTime = "2026-12-25 09:08";
 function toast(msg, type) {
   const el = document.getElementById("toast");
   el.className = "toast show " + (type || "success");
@@ -120,22 +122,29 @@ function render() {
   const tfoot = document.getElementById("tfoot");
   const empty = document.getElementById("empty");
   const table = tbody.parentElement;
+  const btnRefresh = document.getElementById("btnRefresh");
+  const hasRefresh = demo !== "noRefreshPerm";
+  btnRefresh.style.display = hasRefresh ? "" : "none";
+  btnRefresh.disabled = demo === "refreshing";
   if (demo === "empty") {
     banner.className = "sync";
-    syncText.textContent = "数据来源：FineBI 定时同步　暂无可用同步结果";
+    syncText.textContent = "数据来源：FineBI「团队_渠道活码各场景转化」定时同步　暂无可用同步结果";
     table.style.display = "none";
     empty.hidden = false;
-    empty.textContent = "当前筛选条件下暂无数据";
     tbody.innerHTML = "";
     tfoot.innerHTML = "";
+    if (window.__diffRemeasure) window.__diffRemeasure();
     return;
   }
   if (demo === "stale") {
     banner.className = "sync warn";
-    syncText.textContent = "数据更新于 2026-12-24 09:10，最新同步失败，仍展示上次成功结果";
+    syncText.textContent = "数据来源：FineBI「团队_渠道活码各场景转化」定时同步　数据更新于 2026-12-24 09:10，最新同步失败，仍展示上次成功结果";
+  } else if (demo === "refreshing") {
+    banner.className = "sync";
+    syncText.textContent = "数据来源：FineBI「团队_渠道活码各场景转化」定时同步　同步进行中…　上次更新于 " + syncTime;
   } else {
     banner.className = "sync";
-    syncText.textContent = "数据来源：FineBI「团队_渠道活码各场景转化」定时同步　数据更新于 2026-12-25 09:08";
+    syncText.textContent = "数据来源：FineBI「团队_渠道活码各场景转化」定时同步　数据更新于 " + syncTime;
   }
   table.style.display = "";
   empty.hidden = true;
@@ -175,17 +184,27 @@ document.getElementById("btnSearch").onclick = () => {
   render();
   toast("已按 FineBI 同步数据查询", "success");
 };
+document.getElementById("btnRefresh").onclick = () => {
+  if (demo === "noRefreshPerm") return;
+  if (demo === "refreshing") { toast("同步进行中，请稍候", "error"); return; }
+  demo = "refreshing";
+  render();
+  setTimeout(() => {
+    syncTime = "2026-12-25 14:22";
+    demo = "normal";
+    render();
+    toast("刷新成功", "success");
+  }, 900);
+};
 document.getElementById("btnExport").onclick = () => {
   if (demo === "empty") { toast("暂无同步数据，无法导出", "error"); return; }
   toast("已导出与列表同源的坐席汇总", "success");
 };
 render();
 </script>
-<script>window.DIFF_CHANGESET = {"requirement": "企微转化统计切换FineBI取数", "slug": "wecom-conversion-finebi-sync", "meta": {"slug": "wecom-conversion-finebi-sync", "prdUrl": "https://guanghe.feishu.cn/docx/PjyOdGcgRoK4ArxGog8cW628nvb", "demoControls": [{"id": "normal", "label": "正常"}, {"id": "stale", "label": "数据未更新"}, {"id": "empty", "label": "无数据"}]}, "changes": [{"id": "chg-1", "page": "企微转化统计", "pageKey": "list", "module": "数据来源", "target": "#syncBanner", "level": "module", "type": "logic", "title": "列表数据改为 FineBI 定时同步结果", "desc": "企微转化统计的查询、列表、总数行、均值行改为展示服务器定时从 FineBI「团队_渠道活码各场景转化」拉取并落库后的结果，页面指标列保持不变。", "before": "页面实时查业务库统计坐席企微转化。", "after": "页面读取已同步落库的 FineBI 结果；展示数据更新时间；同步异常或无可用数据时给出明确提示，不展示伪造零值。", "examples": ["正常：展示同步后的坐席列表，并显示最近同步时间", "同步中断：提示数据暂不可用或仍为上次成功同步结果并标明时间"], "prd": {"section": "7.1.1 【新增】FineBI 定时同步取数", "blockId": "doxcn5e5WXpZvh9QlxtcAp30CYg"}}, {"id": "chg-2", "page": "企微转化统计", "pageKey": "list", "module": "时间筛选", "target": "#fTime", "level": "field", "type": "logic", "title": "领取时间与成交时间合并为时间", "desc": "去掉「线索领取时间」「成交时间」两个筛选项，改为单一必填「时间」筛选，类型与校验沿用现有时间控件能力。", "before": "同时存在线索领取时间（必填）与成交时间（可清空）两套时间。", "after": "仅保留一个必填「时间」；搜索与导出都按该时间圈定统计范围；不再做两套时间早晚校验。", "examples": ["默认当月：只统计该月同步明细聚合后的坐席指标", "自定义 12/1-12/24：按该区间聚合已同步的日粒度数据"], "prd": {"section": "7.2.1 【修改】时间筛选合并为单一时间", "blockId": "doxcnxVnwDsx3CHdlA4cGfT3pWd"}}, {"id": "chg-3", "page": "企微转化统计", "pageKey": "list", "module": "其它筛选", "target": "#fSource", "level": "field", "type": "logic", "title": "来源、线索等级、组织筛选继续生效", "desc": "来源、线索等级、小组、坐席及「查看所有数据」权限范围继续保留，与单一时间条件同时作用于同步后的数据。", "before": "上述筛选作用于业务库实时统计。", "after": "上述筛选作用于 FineBI 同步落库数据；枚举与交互沿用现有，权限规则不变。", "examples": ["选来源 AI机器人 + 时间当月：只汇总该来源在当月的同步数据", "无线索等级：统计全部等级含无等级"], "prd": {"section": "7.2.2 【修改】筛选作用于同步数据", "blockId": "doxcnx3aQpgle5U0QwJGyKCZflq"}}, {"id": "chg-4", "page": "企微转化统计", "pageKey": "list", "module": "导出", "target": "#btnExport", "level": "module", "type": "logic", "title": "导出改为导出同步后的统计结果", "desc": "导出文件仍含坐席转化统计；数据口径与当前列表一致，来自 FineBI 同步结果。转化订单明细是否继续提供需与数据团队确认可获得的明细粒度。", "before": "导出基于业务库实时统计，含坐席汇总与转化订单明细。", "after": "坐席汇总 Sheet 与列表同源同步数据；若 FineBI 结果无法提供订单级明细，则本期导出仅保留坐席汇总或按确认方案调整明细 Sheet。", "examples": ["搜索后导出：文件中坐席指标与页面一致", "无同步数据时：不允许导出或提示暂无数据"], "prd": {"section": "7.2.3 【修改】导出数据来源", "blockId": "doxcnqzca9oef2ohkg9sz7aIYac"}}]};
+<script>window.DIFF_CHANGESET = {"requirement": "企微转化统计切换FineBI取数", "slug": "wecom-conversion-finebi-sync", "meta": {"slug": "wecom-conversion-finebi-sync", "prdUrl": "https://guanghe.feishu.cn/docx/PjyOdGcgRoK4ArxGog8cW628nvb", "demoControls": [{"id": "normal", "label": "正常"}, {"id": "stale", "label": "数据未更新"}, {"id": "empty", "label": "无数据"}, {"id": "noRefreshPerm", "label": "无刷新权限"}, {"id": "refreshing", "label": "同步中"}]}, "changes": [{"id": "chg-1", "page": "企微转化统计", "pageKey": "list", "module": "数据来源", "target": "#syncBanner", "level": "module", "type": "logic", "title": "列表数据改为 FineBI 定时同步结果", "desc": "企微转化统计的查询、列表、总数行、均值行改为展示服务器定时从 FineBI「团队_渠道活码各场景转化」拉取并落库后的结果；仅展示数据来源与更新时间，不展示实现说明文案。", "before": "页面实时查业务库统计坐席企微转化。", "after": "页面读取已同步落库的 FineBI 结果；展示数据更新时间；去掉「服务器拉取落库后展示」等说明；同步异常或无可用数据时给出明确提示。", "examples": ["正常：展示同步后的坐席列表，并显示最近同步时间", "同步中断：提示数据暂不可用或仍为上次成功同步结果并标明时间"], "prd": {"section": "7.1.1 【新增】FineBI 定时同步取数", "blockId": "doxcn5e5WXpZvh9QlxtcAp30CYg"}}, {"id": "chg-2", "page": "企微转化统计", "pageKey": "list", "module": "时间筛选", "target": "#fTime", "level": "field", "type": "logic", "title": "领取时间与成交时间合并为时间", "desc": "去掉「线索领取时间」「成交时间」两个筛选项，改为单一必填「时间」筛选，类型与校验沿用现有时间控件能力。", "before": "同时存在线索领取时间（必填）与成交时间（可清空）两套时间。", "after": "仅保留一个必填「时间」；搜索与导出都按该时间圈定统计范围；不再做两套时间早晚校验。", "examples": ["默认当月：只统计该月同步明细聚合后的坐席指标", "自定义 12/1-12/24：按该区间聚合已同步的日粒度数据"], "prd": {"section": "7.2.1 【修改】时间筛选合并为单一时间", "blockId": "doxcnxVnwDsx3CHdlA4cGfT3pWd"}}, {"id": "chg-3", "page": "企微转化统计", "pageKey": "list", "module": "其它筛选", "target": "#fSource", "level": "field", "type": "logic", "title": "来源、线索等级、组织筛选继续生效", "desc": "来源、线索等级、小组、坐席及「查看所有数据」权限范围继续保留，与单一时间条件同时作用于同步后的数据。", "before": "上述筛选作用于业务库实时统计。", "after": "上述筛选作用于 FineBI 同步落库数据；企业微信对应电销私域；枚举与交互沿用现有。", "examples": ["选来源 企业微信 + 时间当月：只汇总电销私域在当月的同步数据", "无线索等级：统计全部等级含无等级"], "prd": {"section": "7.2.2 【修改】筛选作用于同步数据", "blockId": "doxcnx3aQpgle5U0QwJGyKCZflq"}}, {"id": "chg-4", "page": "企微转化统计", "pageKey": "list", "module": "导出", "target": "#btnExport", "level": "module", "type": "logic", "title": "导出改为同步结果且取消订单明细", "desc": "导出坐席汇总与列表同源；因 FineBI「团队_渠道活码各场景转化」取数无订单级转化明细，本期取消「转化订单明细」Sheet。", "before": "导出基于业务库实时统计，含坐席汇总与转化订单明细。", "after": "仅导出坐席汇总 Sheet；领取线索量按拉取入库量口径。", "examples": ["搜索后导出：文件中坐席指标与页面一致，无订单明细 Sheet", "无同步数据时：不允许导出或提示暂无数据"], "prd": {"section": "7.2.3 【修改】导出数据来源", "blockId": "doxcnqzca9oef2ohkg9sz7aIYac"}}, {"id": "chg-5", "page": "企微转化统计", "pageKey": "list", "module": "刷新", "target": "#btnRefresh", "level": "module", "type": "new", "title": "新增带权限的刷新按钮", "desc": "定时同步窗口过后，若 FineBI 数据有问题或已更新，授权用户可点击「刷新」手动再同步一次；无刷新权限不展示按钮。", "before": "无此功能，仅依赖每日定时同步。", "after": "有「刷新」按钮权限才展示；点击触发与定时任务相同的拉取落库；同步中禁用并提示；成功更新数据更新时间，失败保留上次成功数据。", "examples": ["有权限：筛选行可见刷新，点击后提示刷新成功并更新时间", "无权限：不展示刷新按钮", "同步进行中：按钮禁用，提示同步进行中"], "prd": {"section": "7.1.3 【新增】刷新按钮（手动同步）", "blockId": ""}}]};
 window.DIFF_HOOKS = {
-  locate: function(change) {
-    // single page
-  },
+  locate: function(change) {},
   setDemoState: function(id) {
     demo = id || "normal";
     render();
