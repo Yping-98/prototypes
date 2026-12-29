@@ -27,9 +27,11 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 .el-tabs-line .tab-btn { background: none; border: 0; padding: 0 2px; height: 40px; line-height: 40px; font-size: 14px; color: #303133; cursor: pointer; position: relative; margin-right: 28px; font-family: inherit; }
 .el-tabs-line .tab-btn[aria-selected="true"] { color: #409eff; font-weight: 500; }
 .el-tabs-line .tab-btn[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; border-bottom: 2px solid #409eff; }
-.sub-tabs { display: inline-flex; gap: 0; background: #f5f7fa; border-radius: 4px; padding: 3px; margin: 4px 0 18px; }
+.sub-tabs { display: inline-flex; gap: 0; background: #f5f7fa; border-radius: 4px; padding: 3px; margin: 4px 0 14px; }
 .sub-tabs .sub-btn { border: 0; background: transparent; height: 30px; padding: 0 16px; border-radius: 3px; font-size: 13px; color: #606266; cursor: pointer; font-family: inherit; }
 .sub-tabs .sub-btn[aria-selected="true"] { background: #fff; color: #409eff; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.sync-banner { display: none; margin: 0 0 14px; padding: 10px 12px; border-radius: 4px; background: #fdf6ec; border: 1px solid #f5dab1; color: #e6a23c; font-size: 13px; line-height: 1.5; }
+.sync-banner.show { display: block; }
 .form { max-width: 860px; }
 .fr { display: flex; align-items: flex-start; margin-bottom: 18px; }
 .fr .lb { width: 140px; text-align: right; padding-right: 12px; color: #606266; line-height: 32px; flex-shrink: 0; }
@@ -104,6 +106,8 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
             <button class="sub-btn" type="button" data-sub="other">其他信息流</button>
           </div>
 
+          <div class="sync-banner" id="periodSyncBanner">投放计划已切换至 <b id="periodLabel">209</b> 期：「feibiao」与「其他信息流」两个 Tab 的标签、备注已同步为最新期次；欢迎语保持各自原配置。</div>
+
           <div id="configFormPanel" class="form">
             <div class="fr">
               <div class="lb">自动打标签:</div>
@@ -165,7 +169,7 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
       tags: [],
       remarkOn: true,
       remarkMsg: "飞标",
-      welcome: "",
+      welcome: "【feibiao专属欢迎语】Hi~ 欢迎加入飞标体验营，我是班主任#员工姓名#~",
       periodOn: false
     },
     other: {
@@ -178,13 +182,14 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   };
   var currentSub = "feibiao";
   var runtimeMode = "feibiao";
+  var currentPeriod = "208";
 
   function $(id) { return document.getElementById(id); }
   function toast(text) {
     var el = $("toast");
     el.textContent = text;
     el.classList.add("show");
-    setTimeout(function () { el.classList.remove("show"); }, 1600);
+    setTimeout(function () { el.classList.remove("show"); }, 1800);
   }
   function renderTags(tags) {
     var box = $("tagList");
@@ -238,6 +243,21 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     currentSub = sub;
     renderForm();
   }
+  function applyPeriodSwitch(nextPeriod) {
+    saveCurrentForm();
+    currentPeriod = nextPeriod;
+    ["feibiao", "other"].forEach(function (key) {
+      var keepWelcome = configs[key].welcome;
+      configs[key].tags = [nextPeriod, "体验营"];
+      configs[key].remarkMsg = nextPeriod + "Q";
+      configs[key].remarkOn = true;
+      configs[key].welcome = keepWelcome;
+    });
+    $("periodLabel").textContent = nextPeriod;
+    $("periodSyncBanner").classList.add("show");
+    renderForm();
+    toast("已同步两个 Tab 的标签与备注至 " + nextPeriod + " 期");
+  }
 
   document.querySelectorAll("#primaryTabs .tab-btn").forEach(function (btn) {
     btn.addEventListener("click", function () { switchPrimary(btn.getAttribute("data-tab")); });
@@ -272,11 +292,13 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   window.__protoState = {
     setDemo: function (id) {
       if (id === "feibiaoTab") {
+        $("periodSyncBanner").classList.remove("show");
         switchPrimary("feed");
         switchSub("feibiao");
         runtimeMode = "feibiao";
         renderRuntime();
       } else if (id === "otherTab") {
+        $("periodSyncBanner").classList.remove("show");
         switchPrimary("feed");
         switchSub("other");
         runtimeMode = "other";
@@ -291,6 +313,10 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
         runtimeMode = "other";
         renderRuntime();
         if (window.__diffRemeasure) window.__diffRemeasure();
+      } else if (id === "periodSwitch") {
+        switchPrimary("feed");
+        applyPeriodSwitch("209");
+        switchSub("other");
       }
     }
   };
@@ -318,6 +344,10 @@ window.DIFF_CHANGESET = {
       {
         "id": "runtimeOther",
         "label": "加微-其他信息流"
+      },
+      {
+        "id": "periodSwitch",
+        "label": "期次切换同步"
       }
     ]
   },
@@ -384,15 +414,36 @@ window.DIFF_CHANGESET = {
         "section": "7.2 【修改】功能",
         "blockId": "doxcnTIM2X32Ath73YC1CXjkkTH"
       }
+    },
+    {
+      "id": "chg-4",
+      "page": "渠道获客二维码/链接",
+      "pageKey": "qrcodePage",
+      "module": "期次切换同步",
+      "target": "#periodSyncBanner",
+      "level": "module",
+      "type": "logic",
+      "title": "线索投放计划切换期次时同步更新两个 Tab 的标签与备注",
+      "desc": "每一期线索投放计划切换为最新期次时，系统仍自动将信息流获客配置中的标签与备注更新为最新期次；分 Tab 后对「feibiao」与「其他信息流」两套配置同时生效。",
+      "before": "切换期次时仅更新唯一一套信息流配置的自动打标签与自动备注名。",
+      "after": "切换为最新期次时，「feibiao」与「其他信息流」两个 Tab 的自动打标签、自动备注名均同步为最新期次内容；欢迎语及分时段欢迎语不随期次自动改写，沿用现有。",
+      "examples": [
+        "投放计划从 208 期切换到 209 期：两个 Tab 标签同步为「209」「体验营」，备注自定义内容同步为「209Q」",
+        "期次切换后进入任一二级 Tab：看到的标签与备注均为最新期次，欢迎语保持切换前各自已保存内容"
+      ],
+      "prd": {
+        "section": "7.2 【修改】功能",
+        "blockId": "doxcnTIM2X32Ath73YC1CXjkkTH"
+      }
     }
   ]
 };
 window.DIFF_HOOKS = {
   locate: function (change) {
-    if (window.__protoState) {
-      if (change.id === 'chg-1' || change.id === 'chg-2') window.__protoState.setDemo('feibiaoTab');
-      if (change.id === 'chg-3') window.__protoState.setDemo('runtimeFeibiao');
-    }
+    if (!window.__protoState) return;
+    if (change.id === 'chg-1' || change.id === 'chg-2') window.__protoState.setDemo('feibiaoTab');
+    if (change.id === 'chg-3') window.__protoState.setDemo('runtimeFeibiao');
+    if (change.id === 'chg-4') window.__protoState.setDemo('periodSwitch');
   },
   setDemoState: function (id) {
     if (window.__protoState) window.__protoState.setDemo(id);
